@@ -1,6 +1,6 @@
 // The service worker (public/sw.js) run in a sandbox: a fake cache, a fake site and a fake clock. Review 2026-12-21, H7 + M5.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
@@ -277,4 +277,14 @@ test("a refresh that never gets an answer is let go after 12 seconds; a tap to a
   const r = p.tap("/groups/1?_rsc=a", false, "/groups/1"), t = p.tap("/groups/2?_rsc=b", false, "/groups/1");
   await p.wait(4100); assert.equal((await done(t))?.type, "error"); assert.equal(await done(r), undefined);
   await p.wait(8000); assert.equal((await done(r))?.type, "error");
+});
+
+test("every message a page shows after saving is known here, so its older copy never comes back", () => {
+  const known = JSON.parse(/const NOTICES = (\[[^\]]*\])/.exec(readFileSync("public/sw.js", "utf8"))![1]) as string[];
+  const files = readdirSync("src/app", { recursive: true, encoding: "utf8" }).filter((f) => /actions?\.ts$/.test(f));
+  // Not shown as a message: where to go next, what to fill in, and the count beside a message.
+  const other = ["next", "email", "error", "code", "tab"];
+  const used = files.flatMap((f) => [...readFileSync(`src/app/${f}`, "utf8").matchAll(/[?&]([a-z]+)=/g)].map((m) => m[1]));
+  assert.ok(used.includes("handed"));
+  assert.deepEqual([...new Set(used)].filter((n) => !known.includes(n) && !other.includes(n)), []);
 });

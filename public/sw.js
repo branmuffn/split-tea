@@ -22,7 +22,7 @@ self.addEventListener("activate", (e) => {
 
 const after = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // One-time notices ("Payment recorded.") don't make another page: the newest copy is always under the plain address.
-const NOTICES = ["paid", "deleted", "joined", "claimed", "added", "demo", "welcome", "left", "saved", "stopped", "receipt", "password"];
+const NOTICES = ["paid", "deleted", "joined", "claimed", "added", "demo", "welcome", "left", "saved", "stopped", "receipt", "password", "handed"];
 function keyOf(u) { const k = new URL(u); for (const n of NOTICES) k.searchParams.delete(n); return k.pathname + k.search; }
 const isPage = (r) => r && r.ok && (r.headers.get("content-type") || "").includes("text/html");
 // A page whose data failed to load still answers "200", with an error card inside: React marks it with an error code. The
