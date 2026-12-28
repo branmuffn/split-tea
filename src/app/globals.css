@@ -183,3 +183,7 @@ select.st-select {
 @media (forced-colors: active) {
   select.st-select { appearance: auto; -webkit-appearance: auto; padding-right: 0.75rem; }
 }
+/* The thin line under the header while the kept copy of a page is being brought up to date (offline-bar.tsx). */
+.st-sweep { animation: st-sweep 1.1s ease-in-out infinite; }
+@keyframes st-sweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .st-sweep { animation: none; width: 100%; } }

@@ -134,15 +134,15 @@ test("H7: a slow answer shows the kept copy (marked), and is kept for next time"
 });
 
 // Brian, 2026-12-26: "why does split tea load so slowly". From China a page took seconds while its copy lay ready.
-test("the kept copy shows after 0.8 s, and one slow page doesn't count as offline", async () => {
+test("the kept copy shows after 0.1 s, and one slow page doesn't count as offline", async () => {
   const p = phone();
   p.site = html("monday");
   await (await p.open("/groups/1"))!.text(); await p.settle();
   let answer!: (r: Response) => void;
   p.site = () => new Promise((ok) => { answer = ok; });
   const shown = p.open("/groups/1")!;
-  await p.wait(700); assert.equal(await done(shown), undefined);
-  await p.wait(200); assert.match(await (await done(shown))!.text(), /monday/);
+  await p.wait(80); assert.equal(await done(shown), undefined);
+  await p.wait(40); assert.match(await (await done(shown))!.text(), /monday/);
   const t = p.tap("/groups/1?_rsc=a", false, "/"); await p.wait(2000); assert.equal(await done(t), undefined); // still gets its 4 seconds
   answer(new Response("data")); assert.equal(await (await done(t))!.text(), "data");
 });

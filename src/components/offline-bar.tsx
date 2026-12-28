@@ -15,8 +15,10 @@ import { Chevron } from "./ui";
 // says what's going on; a tap folds it to a thin "📴 Offline" band (remembered) that's still easy to see at a glance.
 // Back online it turns green for 3 s and sends what was saved on this phone. When an edit clashes with someone else's
 // change, both versions are shown and the person picks one (never overwritten on its own).
-// 2026-12-22: a page the service worker answered with its kept copy (no connection, or the site took over 0.8 s) shows this
-// strip with the time of that copy until fresh data has replaced it, so an old balance never looks current.
+// 2026-12-22: a page the service worker answered with its kept copy shows this strip with the time of that copy until fresh
+// data has replaced it, so an old balance never looks current. 2026-12-28: the copy now comes at once on every start, so for
+// the first moments (QUIET) only a thin moving line says it is being updated; the strip follows when it takes longer.
+const QUIET = 2000;
 const FOLD = "st-off-fold";
 const RELOADED = "st-reloaded"; // when this window last reloaded itself for an app update
 const local = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -34,6 +36,8 @@ export function OfflineBar() {
   const router = useRouter();
   const [down, setDownState] = useState(false);
   const [slow, setSlowState] = useState(false); // T4 A: a kept copy while the phone is online: the site is only slow
+  const [quiet, setQuiet] = useState(false); // a kept copy whose fresh data is probably about to arrive
+  const quietRef = useRef(false);
   const [back, setBack] = useState(false);
   const [sent, setSent] = useState(0);
   const [folded, setFolded] = useState(false);
@@ -60,7 +64,9 @@ export function OfflineBar() {
     downRef.current = v;
     setDownState(v);
   }, []);
-  const showBack = useCallback(() => {
+  const hush = useCallback((v: boolean) => { quietRef.current = v; setQuiet(v); }, []);
+  const showBack = useCallback((n = 0) => {
+    if (quietRef.current && !n) return; // nothing was said about the connection, so there is nothing to take back
     setBack(true);
     if (backTimer.current) clearTimeout(backTimer.current);
     backTimer.current = setTimeout(() => { setBack(false); setSent(0); }, 3000);
@@ -113,7 +119,7 @@ export function OfflineBar() {
     } finally {
       flushing.current = false;
     }
-    if (n) { setSent(n); showBack(); if (!writing.current) router.refresh(); }
+    if (n) { setSent(n); showBack(n); if (!writing.current) router.refresh(); }
   }, [router, settle, lost, showBack]);
 
   // The site answered. A kept copy stays marked (strip up) until its fresh data is on the page.
@@ -130,8 +136,9 @@ export function OfflineBar() {
       if (!fresh && !writing.current) router.refresh();
     }
     setDown(false);
+    hush(false);
     flush();
-  }, [router, setDown, showBack, flush]);
+  }, [router, setDown, showBack, flush, hush]);
   useEffect(() => {
     if (!asked.current || refreshing) return;
     asked.current = false;
@@ -145,9 +152,9 @@ export function OfflineBar() {
     // HEAD: the kept copy (public/sw.js) only answers GET, so this always reaches the site
     const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
     fetch("/manifest.webmanifest", { method: "HEAD", cache: "no-store", signal: c.signal })
-      .then((r) => (r.ok ? reached() : (setSlow(false), setDown(true))), () => { setSlow(false); setDown(true); })
+      .then((r) => (r.ok ? reached() : (hush(false), setSlow(false), setDown(true))), () => { hush(false); setSlow(false); setDown(true); })
       .finally(() => clearTimeout(t));
-  }, [setDown, setSlow, reached]);
+  }, [setDown, setSlow, reached, hush]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads this phone's saved choice (not known on the server)
@@ -156,7 +163,7 @@ export function OfflineBar() {
     sync();
     const kept = keptSince();
     setSavedAt(kept ?? Date.now()); // a kept copy: when it was kept. Otherwise this page just came from the site
-    const off = () => { setSlow(false); setDown(true); }, typing = (e: Event) => {
+    const off = () => { hush(false); setSlow(false); setDown(true); }, typing = (e: Event) => {
       typed.current = true;
       const form = (e.target as Element | null)?.closest?.("form");
       if (form && form.getAttribute("method") !== "get") writing.current = true;
@@ -168,6 +175,9 @@ export function OfflineBar() {
     window.addEventListener("storage", sync);
     window.addEventListener(SEND_EVENT, flush);
     setSlow(kept !== null && navigator.onLine);
+    const soon = kept !== null && navigator.onLine;
+    hush(soon);
+    const loud = soon ? setTimeout(() => hush(false), QUIET) : undefined;
     if (kept !== null || !navigator.onLine) setDown(true);
     if (navigator.onLine) probe();
     const every = setInterval(() => { if (downRef.current) probe(); else flush(); }, 20000);
@@ -192,9 +202,9 @@ export function OfflineBar() {
       window.removeEventListener("storage", sync);
       window.removeEventListener(SEND_EVENT, flush);
       clearInterval(every);
-      clearTimeout(keep); clearTimeout(near);
+      clearTimeout(keep); clearTimeout(near); clearTimeout(loud);
     };
-  }, [probe, setDown, setSlow, flush]);
+  }, [probe, setDown, setSlow, flush, hush]);
 
   const pick = async (mine: boolean) => {
     if (!clash) return;
@@ -206,7 +216,7 @@ export function OfflineBar() {
     try {
       let done = false;
       await onlyHere(true, async () => { done = settle(item, await send(item, theirs.updated_at)); });
-      if (done) { setSent((s) => s + 1); showBack(); router.refresh(); flush(); }
+      if (done) { setSent((s) => s + 1); showBack(1); router.refresh(); flush(); }
     } catch (e) { lost(e); }
   };
 
@@ -219,7 +229,9 @@ export function OfflineBar() {
 
   return (
     <>
-      {down ? (
+      {down && quiet ? (
+        <div role="status" data-updating className="relative h-0"><span className="sr-only">Updating…</span><span aria-hidden className="absolute inset-x-0 top-0 block h-0.5 overflow-hidden"><span className="st-sweep block h-full w-1/3 bg-green-500" /></span></div>
+      ) : down ? (
         <button
           type="button"
           onClick={toggle}

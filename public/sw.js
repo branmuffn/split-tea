@@ -1,6 +1,6 @@
 // Split Tea offline copy (Brian, 2026-12-20: "offline versions"). Registered by src/components/offline-bar.tsx.
-// - Pages: always asked from the site first. If it isn't here within 0.8 s (2026-12-26, "why does it load so slowly": it was
-//   4 s), the copy of that page kept from the last visit is shown and fetches the fresh one behind it, marked with when it was kept (<html data-st-kept="time">, read by the offline
+// - Pages: always asked from the site first. If it isn't here within 0.1 s (2026-12-28, "not snappy": from far away
+//   every start waited 0.8 s for nothing), the copy of that page kept from the last visit is shown and fetches the fresh one behind it, marked with when it was kept (<html data-st-kept="time">, read by the offline
 //   strip); the late answer is still kept for next time. Without a kept copy it waits 15 s, then shows a short note.
 // - Taps inside the app aren't page loads, so the page asks for those to be kept too (message "keep", 2026-12-22).
 // - App files (/_next/static/...): kept once, they never change.
@@ -101,14 +101,14 @@ async function data(req, u) {
 // Right after saving something, or when the person loads the page again, an older copy would look wrong: those wait longer.
 function patience(req, u) {
   const said = NOTICES.some((n) => new URL(u).searchParams.has(n));
-  return said || req.cache === "reload" || req.cache === "no-cache" ? 4000 : 800;
+  return said || req.cache === "reload" || req.cache === "no-cache" ? 4000 : 100;
 }
 
-async function page(net, u, first = 800) {
+async function page(net, u, first = 100) {
   const answer = net.then((r) => { mark(false); return { r }; }, () => { mark(true); return { r: null }; }); // r null: nothing got through
   const asked = Date.now(), was = dead();
   const silent = Promise.race([answer, after(4000)]).then((x) => { if (!x && lastAnswer < asked) mark(true); }); // slow is not dead: that takes 4 seconds
-  let got = await Promise.race([answer, after(was ? 600 : first)]);
+  let got = await Promise.race([answer, after(was ? Math.min(600, first) : first)]);
   if (got && got.r) return got.r;
   const copy = await kept(u);
   if (copy) return copy;
