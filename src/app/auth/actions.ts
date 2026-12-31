@@ -50,7 +50,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
 export async function signOut(formData?: FormData) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" }); // only this device (the default ends every sign-in)
   go(formData?.get("next") === "/signup" ? "/signup" : "/login");
 }
 

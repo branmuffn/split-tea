@@ -7,6 +7,7 @@ import { tryLoadGroup } from "@/lib/group-data";
 import { createClient } from "@/lib/supabase/server";
 import { decimalsHint, isCurrency, parseAmount, shownCode } from "@/lib/money";
 import { whoLeft } from "@/lib/save-expense";
+import { insertPayments } from "@/lib/save-payment";
 import type { FormState } from "@/app/auth/actions";
 import { go } from "@/lib/go";
 
@@ -61,9 +62,11 @@ export async function recordPayment(groupId: string, _prev: FormState, formData:
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("payments")
-    .insert(rows.map((r) => ({ ...r, group_id: groupId, paid_on: date })));
+  const error = await insertPayments(
+    (r) => supabase.from("payments").insert(r),
+    rows.map((r) => ({ ...r, group_id: groupId, paid_on: date })),
+    /^[0-9a-f-]{36}$/i.test(get("client_id")) ? get("client_id") : null,
+  );
   if (error) {
     return { error: error.code === "42501" ? "Both people must be members of this group." : error.message };
   }

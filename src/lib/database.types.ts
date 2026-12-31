@@ -105,6 +105,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          client_id?: string; // migration 20261231100000
           group_id: string;
           from_user: string;
           to_user: string;
@@ -184,6 +185,7 @@ export type Database = {
       materialize_recurring: { Args: { gid: string }; Returns: number };
       set_group_time_zone: { Args: { gid: string; tz: string }; Returns: boolean }; // migration 20261222160000
       is_group_member: { Args: { gid: string }; Returns: boolean };
+      is_settled_in_group: { Args: { gid: string; uid: string }; Returns: boolean };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/app/auth/actions";
 import { Button, FoldCard, FormMessage, Input, Label, Select } from "@/components/ui";
 import { useSafeAction } from "@/components/use-safe-action";
@@ -26,7 +26,17 @@ export function SettleForm({
   defaults: { from: string; to: string; amount: string; currency: string; date: string };
   open: boolean;
 }) {
-  const { state, formAction: action, pending, submit } = useSafeAction(recordAction);
+  // The same payment sent again after a lost answer carries the same number, so it is stored once. Changed since: a new one.
+  const sent = useRef({ what: "", id: "" });
+  const { state, formAction: action, pending, submit } = useSafeAction(recordAction, { onDone: () => { sent.current = { what: "", id: "" }; } });
+  const submitOnce = (ev: FormEvent<HTMLFormElement>) => {
+    const hidden = ev.currentTarget.elements.namedItem("client_id") as HTMLInputElement;
+    hidden.value = "";
+    const what = JSON.stringify([...new FormData(ev.currentTarget)]);
+    if (what !== sent.current.what) sent.current = { what, id: crypto.randomUUID() };
+    hidden.value = sent.current.id;
+    submit(ev);
+  };
   // Folded until it is needed (P4, 2026-12-24): most payments are one tap in the list above. With an error it stays open.
   // Computers have room for it beside the list, so there it starts open (P8; the script below opens it before it is drawn).
   const [open, setOpen] = useState(() => startOpen || Boolean(state?.error) || (typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches));
@@ -39,7 +49,8 @@ export function SettleForm({
   const label = (m: Member) => (m.id === currentUserId ? `${m.name} (you)` : m.name);
 
   return (
-    <form action={action} onSubmit={submit} data-settle-form>
+    <form action={action} onSubmit={submitOnce} data-settle-form>
+      <input type="hidden" name="client_id" />
       <FoldCard title="Record a different payment" open={open} onOpen={setOpen}>
         {/* Stacked on phones so a long name ("Alex (you)") is never cut off by the dropdown arrow (Brian, 2026-12-18). */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-2">

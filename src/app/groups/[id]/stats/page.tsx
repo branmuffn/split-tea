@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { convertMinor } from "@/lib/convert";
 import { loadGroup } from "@/lib/group-data";
 import { formatMoney, formatSignedMoney, shownCode } from "@/lib/money";
+import { chartMonths } from "@/lib/months";
 import { getRates } from "@/lib/rates";
 import { TipEscape } from "./tip-escape";
 
@@ -63,9 +64,7 @@ async function Stats({ params, searchParams }: Pick<PageProps<"/groups/[id]/stat
 
   // Last 12 calendar months (or fewer if the group is newer), oldest first.
   const monthKey = (d: string) => d.slice(0, 7);
-  const months = lastTwelveMonths();
-  const firstUsed = rows.length ? rows.map((r) => monthKey(r.e.expense_date)).sort()[0] : months[11];
-  const shownMonths = months.filter((m) => m >= firstUsed && (!since || m >= since.slice(0, 7)));
+  const shownMonths = chartMonths(rows.map((r) => monthKey(r.e.expense_date)), since);
   const byMonth = shownMonths.map((m) => ({ month: m, value: rows.filter((r) => monthKey(r.e.expense_date) === m).reduce((a, r) => a + r.amount, 0) }));
 
   const people = members.map((m) => ({
@@ -150,13 +149,6 @@ async function Stats({ params, searchParams }: Pick<PageProps<"/groups/[id]/stat
 function rangeStart(range: string): string {
   const days = range === "30d" ? 30 : range === "12m" ? 365 : 0;
   return days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
-}
-
-function lastTwelveMonths(): string[] {
-  const now = new Date();
-  return Array.from({ length: 12 }, (_, k) =>
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - k), 1)).toISOString().slice(0, 7),
-  );
 }
 
 function pct(v: number, total: number) {

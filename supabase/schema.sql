@@ -111,6 +111,10 @@ create table if not exists public.payments (
   check (from_user <> to_user)
 );
 create index if not exists payments_group_idx on public.payments (group_id, created_at desc);
+alter table public.payments
+  -- The number the form gave a payment before sending it, so the same one sent twice is stored once (2026-12-31).
+  add column if not exists client_id uuid;
+create unique index if not exists payments_client_id_idx on public.payments (client_id);
 
 -- Per-group history. Written only by triggers, so it can't be forged.
 create table if not exists public.activity (

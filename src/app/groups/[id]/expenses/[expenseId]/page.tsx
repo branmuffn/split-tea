@@ -41,12 +41,13 @@ async function ExpenseDetail({ params, searchParams }: Pick<PageProps<"/groups/[
   const { id, expenseId } = await params;
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ group, expenses, members, left, nameOf, youOr, youMid, user }, { data: comments }] = await Promise.all([
+  const [{ group, expenses, members, left, nameOf, youOr, youMid, user }, { data: comments, error: commentsError }] = await Promise.all([
     loadGroup(id),
     supabase.from("expense_comments").select("*").eq("expense_id", expenseId).order("created_at"),
   ]);
   const e = expenses.find((x) => x.id === expenseId);
   if (!e) notFound();
+  if (commentsError) throw new Error("Could not load the comments"); // never "no comments yet"
   const cat = categoryOf(e.category);
   const someoneLeft = [e.paid_by, ...e.splits.map((s) => s.user_id)].some((uid) => !members.some((m) => m.id === uid));
 
@@ -181,9 +182,9 @@ async function ExpenseDetail({ params, searchParams }: Pick<PageProps<"/groups/[
             {!receiptUrl ? (
               <p className="text-sm text-gray-500">The receipt couldn&apos;t be loaded.</p>
             ) : isPdf ? (
-              <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-600 hover:underline">📄 Open receipt (PDF)</a>
+              <a href={`/groups/${id}/expenses/${expenseId}/receipt`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-600 hover:underline">📄 Open receipt (PDF)</a>
             ) : (
-              <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="block">
+              <a href={`/groups/${id}/expenses/${expenseId}/receipt`} target="_blank" rel="noopener noreferrer" className="block">
                 {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage */}
                 <img src={receiptUrl} alt={`Receipt for ${e.description}`} className="max-h-[32rem] w-full rounded-lg object-contain" />
               </a>

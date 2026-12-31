@@ -573,6 +573,17 @@ await story("past_data_check.sql", async () => {
   check("past data: looking changes nothing", JSON.stringify(books1) === JSON.stringify(await books()));
 });
 
+await story("a payment sent twice", async () => {
+  const a = await real("Pia"), b = await real("Quin");
+  const g = await group(a, b);
+  const send = (id) => as(a, "insert into public.payments (group_id, from_user, to_user, amount_cents, currency, client_id) values ($1, $2, $3, 700, 'USD', $4)", [g, a, b, id]);
+  const id = "11111111-1111-4111-8111-111111111111";
+  await send(id);
+  const refused = await fails(send(id));
+  await send(null); await send(null); // older app versions send no number
+  check("the same number is stored once, and the app can tell why", refused.includes("payments_client_id_idx") && Number(await one("select count(*) from public.payments where group_id = $1", [g])) === 3, refused);
+});
+
 console.log(`SUMMARY  ${passed + failed} checks, ${passed} passed, ${failed} failed`);
 await db.close();
 process.exit(failed ? 1 : 0);

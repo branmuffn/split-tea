@@ -20,6 +20,10 @@ export function GroupSettingsForm({
   const { state, formAction: action, pending, submit } = useSafeAction(saveAction);
   return (
     <form action={action} onSubmit={submit} className="space-y-4">
+      {/* What this page was opened with: only what changed is saved. */}
+      <input type="hidden" name="was_name" value={name} />
+      <input type="hidden" name="was_currency" value={currency} />
+      <input type="hidden" name="was_simplify" value={simplify ? "1" : "0"} />
       <div>
         <Label htmlFor="name">Group name</Label>
         <Input id="name" name="name" defaultValue={name} maxLength={80} required />

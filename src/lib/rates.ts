@@ -6,7 +6,7 @@ export type RateTable = { rates: Rates; updated: string };
 // Cached for an hour; returns null if the service is unreachable so pages still render.
 export async function getRates(): Promise<RateTable | null> {
   try {
-    const res = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 3600 } });
+    const res = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 3600 }, signal: AbortSignal.timeout(3000) });
     if (!res.ok) return null;
     const data = await res.json();
     if (data.result !== "success" || typeof data.rates !== "object") return null;

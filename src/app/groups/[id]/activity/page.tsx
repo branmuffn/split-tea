@@ -35,16 +35,19 @@ const icons: Record<string, string> = {
   comment_deleted: "💬",
 };
 
+const SHOWN = 200;
+
 async function Activity({ params }: Pick<PageProps<"/groups/[id]/activity">, "params">) {
   const { id } = await params;
   const { group, youOr, youMid, expenses } = await loadGroup(id);
   const supabase = await createClient();
-  const { data: items } = await supabase
+  const { data: items, error } = await supabase
     .from("activity")
     .select("*")
     .eq("group_id", id)
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(SHOWN);
+  if (error) throw new Error("Could not load the activity"); // never "no activity yet"
 
   const who = (uid: unknown) => (typeof uid === "string" ? youOr(uid) : "Someone");
   const whoMid = (uid: unknown) => (typeof uid === "string" ? youMid(uid) : "someone");
@@ -100,6 +103,7 @@ async function Activity({ params }: Pick<PageProps<"/groups/[id]/activity">, "pa
           );
         })}
       </Card>
+      {items?.length === SHOWN && <p className="text-center text-sm text-gray-500">Older entries are not shown.</p>}
     </>
   );
 }
