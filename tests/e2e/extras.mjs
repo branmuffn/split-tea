@@ -236,4 +236,4 @@ await step("live updates (Supabase Realtime)", async () => {
 });
 
 console.log(failureCount() ? `\n${failureCount()} FAILURES` : "\nALL PASS");
-process.exit(0);
+process.exit(failureCount() ? 1 : 0);

@@ -35,9 +35,9 @@ for (const [name, path, parts] of pages) {
     await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(80);
     const x = await boxes(parts), mid = width / 2;
     const beside = x.left && x.right && x.left.l < mid && x.right.l > x.left.l + 200 && x.right.t < x.left.t + 120;
-    const under = (!x.under || (x.under.l === x.right.l || Math.abs(x.under.l - x.right.l) < 60) && x.under.t > x.right.t) && (!x.leftUnder || x.leftUnder.l < mid && x.leftUnder.t > x.left.t);
+    const under = (!parts.under || x.under && (x.under.l === x.right.l || Math.abs(x.under.l - x.right.l) < 60) && x.under.t > x.right.t) && (!parts.leftUnder || x.leftUnder && x.leftUnder.l < mid && x.leftUnder.t > x.left.t);
     check(`${name} at ${width}: two columns`, beside && under, JSON.stringify(x));
-    if (x.bar) check(`${name} at ${width}: the bar is as wide as both`, x.bar.l < x.left.l && x.bar.r > x.right.r, JSON.stringify(x));
+    if (parts.bar) check(`${name} at ${width}: the bar is as wide as both`, Boolean(x.bar) && x.bar.l < x.left.l && x.bar.r > x.right.r, JSON.stringify(x));
     if (parts.inside) check(`${name} at ${width}: the form is open`, Boolean(x.inside));
     const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); check(`${name} at ${width}: fits`, over <= 0, `${over} px too wide`);
   }
@@ -59,7 +59,7 @@ for (const [name, path, parts] of pages) {
     await p.setViewportSize({ width, height: 900 }); await p.goto(SITE + path); await p.waitForTimeout(250);
     if (name === 'home') { const n = await p.locator('main nav').isVisible(), f = await p.getByText('Friends (', { exact: false }).count(); check(`home at ${width}: one list and the two tabs`, n && f > 0 && !(await p.locator('main a[href^="/friends/"]').first().isVisible())); continue; }
     if (name === 'settle up') check(`settle up at ${width}: the form is folded`, !(await p.locator('#from_user').isVisible()));
-    const x = await boxes(parts); check(`${name} at ${width}: one column`, x.right.t > x.left.t + 40 && (!x.leftUnder || x.leftUnder.t > x.left.t), JSON.stringify(x));
+    const x = await boxes(parts); check(`${name} at ${width}: one column`, x.right.t > x.left.t + 40 && (!parts.leftUnder || x.leftUnder && x.leftUnder.t > x.left.t), JSON.stringify(x));
   }
 }
 await b.close(); console.log(fails ? `${fails} failed` : 'every page as picked'); process.exit(fails ? 1 : 0);

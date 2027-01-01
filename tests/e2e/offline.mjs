@@ -102,5 +102,6 @@ await p.locator('header').getByRole('button', { name: 'Sign out' }).click();
 await p.waitForURL(u => /^\/(login|signup)?$/.test(u.pathname), { timeout: 20000 }).catch(() => {});
 await p.waitForTimeout(1500);
 ok('signing out clears the pages kept on the phone', await p.evaluate(async (g) => Array.isArray(await caches.keys()) && (await caches.match(g, { cacheName: 'st-pages-v1' })) === undefined, group));
-if (errs.length) console.log(errs.slice(0, 3).join('\n'));
+const real = errs.filter((e) => !/Failed to fetch|NetworkError|Load failed|network/i.test(e));   // the test cuts the line itself
+if (real.length) { fails++; console.log('FAIL page errors:', real.slice(0, 3).join('\n')); }
 await b.close(); relay.close(); process.exit(fails ? 1 : 0);

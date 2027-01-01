@@ -16,9 +16,11 @@ for (const [width, text] of [[360, 130], [412, 150], [360, 100], [320, 100]]) {
   const group = await p.evaluate(() => [...document.querySelectorAll('a[href^="/groups/"]')].map((a) => a.getAttribute('href')).find((h) => /^\/groups\/[0-9a-f-]{36}$/.test(h)));
   await p.goto(SITE + group);
   const expense = await p.evaluate(() => document.querySelector('a[href*="/expenses/"]:not([href$="/new"])')?.getAttribute('href'));
-  for (const u of ['/', group, `${group}/settle`, `${group}/expenses/new`, expense, `${group}/settings`, `${group}/activity`, `${group}/charts`, '/profile'].filter(Boolean)) {
+  for (const u of ['/', group, `${group}/settle`, `${group}/expenses/new`, expense, `${group}/settings`, `${group}/activity`, `${group}/stats`, '/profile'].filter(Boolean)) {
     await p.goto(SITE + u, { waitUntil: 'domcontentloaded' });
     await p.addStyleTag({ content: `html { font-size: ${text}% !important }` }); await p.waitForTimeout(200);
+    const missing = await p.evaluate(() => !document.querySelector('h1') || /could not be found/.test(document.body.innerText));
+    if (missing) { fails++; console.log(`FAIL ${which} ${width} px: ${u.replace(group, '/group')} is not the page`); continue; }
     const out = await p.evaluate(() => {
       const w = document.documentElement.clientWidth, over = document.documentElement.scrollWidth - w;
       const worst = [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > w + 1).at(-1);

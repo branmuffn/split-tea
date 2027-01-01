@@ -51,3 +51,4 @@ await step("leaving the demo", async () => {
 });
 
 console.log(failureCount() ? `\n${failureCount()} FAILURES` : "\nALL PASS");
+process.exit(failureCount() ? 1 : 0);

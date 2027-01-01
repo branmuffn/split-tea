@@ -126,3 +126,4 @@ await step("one-currency Mark as paid settles every currency exactly", async () 
 });
 
 console.log(failureCount() ? `\n${failureCount()} FAILURES` : "\nALL PASS");
+process.exit(failureCount() ? 1 : 0);

@@ -56,5 +56,6 @@ ok(`Save keeps it on the phone (${((Date.now() - t1) / 1000).toFixed(1)} s)`, sa
 mode = 'up'; if (how === 'cut' && which === 'chromium') await ctx.setOffline(false);
 const back = await p.waitForFunction(() => JSON.parse(localStorage.getItem('st-off-queue') || '[]').length === 0, null, { timeout: 45000 }).then(() => true, () => false);
 ok('back online: it is sent by itself', back);
-if (errs.length) console.log('page errors:', [...new Set(errs)].slice(0, 4));
+const real = [...new Set(errs)].filter((e) => !/Failed to fetch|NetworkError|Load failed|network/i.test(e));   // the test cuts the line itself
+if (real.length) { fails++; console.log('FAIL page errors:', real.slice(0, 4)); }
 console.log(fails ? `${fails} FAILED` : 'ALL OK'); await b.close(); relay.closeAllConnections?.(); relay.close(); process.exit(fails ? 1 : 0);

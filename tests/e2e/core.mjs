@@ -283,3 +283,4 @@ await step("last member leaving deletes group", async () => {
 });
 
 console.log(failures ? `\n${failures} FAILURES` : "\nALL PASS");
+process.exit(failures ? 1 : 0);
