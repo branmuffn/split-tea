@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { isDemoEmail } from "@/lib/demo";
+import { initial } from "@/lib/names";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { OfflineBar } from "./offline-bar";
 import { BAR } from "./page-frame";
@@ -63,7 +64,7 @@ async function UserMenu() {
         title="Your profile"
       >
         <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-white font-semibold text-[#0b6b59]">
-          {(user.displayName || user.email).charAt(0).toUpperCase()}
+          {initial(user.displayName || user.email)}
         </span>
         <span className="hidden opacity-90 sm:inline">{user.displayName || user.email}</span>
       </Link>

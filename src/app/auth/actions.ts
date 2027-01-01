@@ -5,16 +5,23 @@ import { createDemoAccount } from "@/lib/demo";
 import { parseName } from "@/lib/names";
 import { createClient } from "@/lib/supabase/server";
 import { go } from "@/lib/go";
+import { KEEP_NAME_ONLY } from "@/lib/session";
 
 // left: refused because someone who left is on it, so the page can offer "Hand over" (2026-12-25).
 export type FormState = { error?: string; message?: string; left?: boolean } | undefined;
 
+// A sign-in page left open in another tab: whoever is signed in is normally never shown one (src/proxy.ts). An account with an
+// email can come back; a name-only one would be gone for good (2027-01-02).
+async function wouldEndNameOnly(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  return (await supabase.auth.getClaims()).data?.claims?.is_anonymous === true;
+}
+
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
-  const displayName = String(formData.get("name") ?? "").trim();
+  const { name: displayName, error: nameError } = parseName(formData.get("name"));
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!displayName) return { error: "Please enter your name." };
+  if (!displayName) return { error: nameError };
   if (!email) return { error: "Please enter your email." };
   if (password.length < 6) return { error: "Password must be at least 6 characters." };
 
@@ -22,6 +29,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 
   const supabase = await createClient();
+  if (await wouldEndNameOnly(supabase)) return { error: KEEP_NAME_ONLY };
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -43,6 +51,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const password = String(formData.get("password") ?? "");
 
   const supabase = await createClient();
+  if (await wouldEndNameOnly(supabase)) return { error: KEEP_NAME_ONLY };
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
   go("/");
@@ -72,6 +81,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
 // One click: create a private demo sandbox, sign in as it, and open the sample group.
 export async function startDemo(): Promise<FormState> {
   const supabase = await createClient();
+  if (await wouldEndNameOnly(supabase)) return { error: KEEP_NAME_ONLY };
   let tripId: string;
   try {
     ({ tripId } = await createDemoAccount(supabase));
@@ -91,6 +101,7 @@ export async function startNameOnly(_prev: FormState, formData: FormData): Promi
   const { name, error: nameError } = parseName(formData.get("name"));
   if (!name) return { error: nameError };
   const supabase = await createClient();
+  if (await wouldEndNameOnly(supabase)) return { error: KEEP_NAME_ONLY };
   const { error } = await supabase.auth.signInAnonymously({ options: { data: { display_name: name } } });
   if (error) return { error: error.message };
   go("/?welcome=1");

@@ -59,11 +59,27 @@ const TRAILING_MARK = new RegExp(
   "iu",
 );
 
+// Making an Intl object is the slow part (about 0.05 ms, twice per amount), so each currency's is made once: a group with
+// 1,000 expenses spent a third of a second on it per page (2027-01-02).
+type Format = { digits: number; money: Intl.NumberFormat };
+const formats = new Map<string, Format>();
+function formatOf(currency: string): Format {
+  let f = formats.get(currency);
+  if (!f) {
+    const digits = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    f = { digits, money: new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }) };
+    formats.set(currency, f);
+  }
+  return f;
+}
+
 // Number of decimal places for a currency: 2 for USD, 0 for JPY.
 export function minorDigits(currency: string): number {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
+  return formatOf(currency).digits;
 }
+
+// The largest amount the database can hold (a Postgres integer), in minor units.
+export const MAX_MINOR = 2_000_000_000;
 
 // One way to write a number, whatever the phone's keyboard offers: "1234.56". Commas are only read when they can mean one
 // thing (review 2026-12-21, H10: "12,50" used to become 1250). Anything else is null, never a guess.
@@ -93,19 +109,14 @@ export function parseAmount(input: string, currency = "USD", allowZero = false):
   const match = pattern.exec(plain);
   if (!match || !/\d/.test(plain)) return null;
   const minor = Number(match[1]) * 10 ** digits + Number((match[2] ?? "").padEnd(digits, "0") || 0);
-  if (minor > 2_000_000_000) return null; // fits a Postgres integer
+  if (minor > MAX_MINOR) return null;
   if (minor === 0 && !allowZero) return null;
   return minor;
 }
 
 export function formatMoney(minor: number, currency = "USD"): string {
-  const digits = minorDigits(currency);
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(minor / 10 ** digits);
+  const { digits, money } = formatOf(currency);
+  return money.format(minor / 10 ** digits);
 }
 
 // "+$5.00" / "−€28.80" for balances. A word joiner (U+2060) sits between the sign and the amount: browsers may break a

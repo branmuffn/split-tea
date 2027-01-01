@@ -1,7 +1,7 @@
 // Turns a split choice (equal / exact / percent / shares) into exact per-person shares
 // in minor units that always add up to the expense amount. Used by both the form
 // preview (client) and the server action (authoritative).
-import { formatMoney, parseAmount, toDecimalString } from "./money.ts";
+import { formatMoney, MAX_MINOR, parseAmount, toDecimalString } from "./money.ts";
 
 export type SplitType = "equal" | "exact" | "percent" | "shares" | "itemized";
 // Second look (Brian, 2026-12-16): plain labels that match each other ("Exact" and "Shares" weren't obvious to a new user),
@@ -135,6 +135,7 @@ export function computeItemized(input: ItemizedInput, memberIds: string[]): Item
     .map((user_id, i) => ({ user_id, share_cents: subtotal.get(user_id)! + extras[i] }))
     .filter((s) => s.share_cents > 0);
   const total = shares.reduce((a, s) => a + s.share_cents, 0);
+  if (total > MAX_MINOR) return { ok: false, error: "The total of these items is too large." }; // the database would refuse it in its own words
   return { ok: true, shares, total };
 }
 

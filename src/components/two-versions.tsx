@@ -38,7 +38,7 @@ export function TwoVersions({ mine, theirs, offline, onPick, onLater }: {
   // Portal: inside the sticky header the sheet would sit under the round + button (the header is its own layer)
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onLater} data-clash>
-      <div role="dialog" aria-modal="true" aria-labelledby="clash-title" className="w-full max-w-md rounded-t-2xl bg-surface p-4 text-gray-900 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="clash-title" className="max-h-full w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-4 text-gray-900 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <h2 id="clash-title" className="text-lg font-semibold">Two versions of “{mine.description || theirs.description}”</h2>
         <p className="mt-1 text-sm text-gray-600">
           {offline ? "You changed it while offline, and it was changed somewhere else too." : "It was changed somewhere else while you had it open."} Pick the one to keep.

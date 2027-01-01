@@ -9,3 +9,13 @@ export function dateError(date: string, now = new Date()): string | null {
   if (Number(m[1]) < 2000 || Number(m[1]) > last) return `Choose a date between 2000 and ${last}.`;
   return null;
 }
+
+// "Oct 16, 2026" from a YYYY-MM-DD date column (no timezone shifting). Each way of writing is made once: a long list writes
+// three dates per row, and making one took longer than everything else on the row (2027-01-02).
+const writers = new Map<string, Intl.DateTimeFormat>();
+export function formatDate(date: string, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" }) {
+  const key = JSON.stringify(opts);
+  let w = writers.get(key);
+  if (!w) writers.set(key, (w = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" })));
+  return w.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
+}

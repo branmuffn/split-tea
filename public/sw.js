@@ -176,10 +176,10 @@ self.addEventListener("fetch", (e) => {
   }
   if (e.request.mode === "navigate" && !SKIP.test(u.pathname)) {
     const g = gen;
-    let copy;
+    let copy, answered = false;
     const stop = new AbortController(); // a slow page may still come and be kept; after 20 seconds let it go
-    const net = fetch(e.request, { signal: stop.signal }).then((r) => { if (isPage(r) || r.status === 404) copy = r.clone(); return r; });
-    after(20000).then(() => { if (!copy) stop.abort(); });
+    const net = fetch(e.request, { signal: stop.signal }).then((r) => { answered = true; if (isPage(r) || r.status === 404) copy = r.clone(); return r; });
+    after(20000).then(() => { if (!answered) stop.abort(); }); // one that is arriving goes on, also a download (CSV)
     e.waitUntil(net.then(() => copy && keep(u, copy, g)).catch(() => {}));
     e.respondWith(page(net, u, patience(e.request, u)));
   }

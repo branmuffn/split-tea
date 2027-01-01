@@ -25,7 +25,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {isSignup && (
               <div>
                 <Label htmlFor="name">Your name</Label>
-                <Input id="name" name="name" autoComplete="name" required />
+                <Input id="name" name="name" autoComplete="name" maxLength={60} required />
               </div>
             )}
             <div>
