@@ -584,6 +584,18 @@ await story("a payment sent twice", async () => {
   check("the same number is stored once, and the app can tell why", refused.includes("payments_client_id_idx") && Number(await one("select count(*) from public.payments where group_id = $1", [g])) === 3, refused);
 });
 
+await story("rename someone added by name", async () => {
+  const a = await real("Rae"), b = await real("Sol"), c = await real("Tam");
+  const g = await group(a, b), other = await group(c);
+  const s1 = await standin(g, a, "Alx");
+  const rename = (who, gid, sid, name) => as(who, "select public.rename_standin($1, $2, $3)", [gid, sid, name]);
+  const nameOf = (id) => one("select display_name from public.profiles where id = $1", [id]);
+  await rename(b, g, s1, "  Alex ");
+  check("any member may correct the name", (await nameOf(s1)) === "Alex");
+  const refused = [await fails(rename(a, g, b, "X")), await fails(rename(c, other, s1, "X")), await fails(rename(c, g, s1, "X")), await fails(rename(a, g, s1, "  ")), await fails(rename(a, g, s1, "x".repeat(61)))];
+  check("not a real member, not from another group, not empty or too long", refused.every(Boolean) && (await nameOf(s1)) === "Alex" && (await nameOf(b)) === "Sol", refused);
+});
+
 console.log(`SUMMARY  ${passed + failed} checks, ${passed} passed, ${failed} failed`);
 await db.close();
 process.exit(failed ? 1 : 0);
