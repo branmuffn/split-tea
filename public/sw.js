@@ -31,24 +31,55 @@ const failed = (body) => /\$RX\("[^"]*","(?!NEXT_)[^"]+"|data-dgst="(?!NEXT_)[^"
 let gen = 0; // goes up when the kept pages are deleted, so an answer still on its way isn't kept afterwards
 function forget() { gen++; return caches.delete(PAGES); }
 
-async function keep(u, r, g) {
-  if (!isPage(r)) return;
-  const body = await r.text(), h = new Headers(r.headers);
-  if (failed(body)) return;
+const DAY = 864e5;
+const stamped = (body, r) => {
+  const h = new Headers(r.headers);
   h.delete("content-encoding"); h.delete("content-length"); h.set("x-st-saved", String(Date.now()));
+  return new Response(body, { headers: h });
+};
+
+async function keep(u, r, g) {
+  if (r && r.status === 404 && g === gen) await (await caches.open(PAGES)).delete(keyOf(u)); // deleted since (2026-12-31)
+  if (!isPage(r)) return;
+  const body = await r.text();
+  if (failed(body)) return;
   if (g !== gen) return;
-  await (await caches.open(PAGES)).put(keyOf(u), new Response(body, { headers: h }));
+  await (await caches.open(PAGES)).put(keyOf(u), stamped(body, r));
   if (g !== gen) await caches.delete(PAGES);
   return body;
 }
 
+const FILE_NAMES = /\/_next\/static\/[^"'\\\s?]+\.(?:js|css|woff2)/g;
 // The app files a page needs, for one that was opened by a tap (a first visit loads them before this worker is in charge).
 async function keepFiles(body) {
   const c = await caches.open(FILES);
-  for (const f of new Set((body || "").match(/\/_next\/static\/[^"'\\\s?]+\.(?:js|css|woff2)/g))) {
+  for (const f of new Set((body || "").match(FILE_NAMES))) {
     if (await c.match(f)) continue;
     const r = await fetch(f);
-    if (r.ok) await c.put(f, r);
+    if (r.ok) await c.put(f, stamped(await r.arrayBuffer(), r));
+  }
+}
+
+// Once a day (2026-12-31): pages nobody opened for 60 days go, and the code of older versions that no kept page names.
+// A week's grace, because a file can be there before the page that needs it. Pictures and letters stay.
+const CLEANED = "/st-cleaned";
+async function cleanUp() {
+  const files = await caches.open(FILES), last = await files.match(CLEANED);
+  if (last && Date.now() - savedAt(last) < DAY) return;
+  await files.put(CLEANED, stamped("", new Response("")));
+  const pages = await caches.open(PAGES), needed = new Set();
+  for (const k of await pages.keys()) {
+    const r = await pages.match(k);
+    if (!r) continue;
+    if (Date.now() - savedAt(r) > 60 * DAY) { await pages.delete(k); continue; }
+    for (const f of (await r.text()).match(FILE_NAMES) || []) needed.add(f);
+  }
+  if (!needed.size) return; // no page to compare with: leave everything
+  for (const k of await files.keys()) {
+    const name = new URL(k.url).pathname;
+    if (!/^\/_next\/static\/.+\.(?:js|css)$/.test(name) || needed.has(name)) continue;
+    const r = await files.match(k);
+    if (r && Date.now() - savedAt(r) > 7 * DAY) await files.delete(k);
   }
 }
 
@@ -125,7 +156,7 @@ self.addEventListener("message", (e) => {
   if (u.origin !== location.origin || SKIP.test(u.pathname)) { if (e.ports && e.ports[0]) e.ports[0].postMessage("done"); return; }
   e.waitUntil(fetch(keyOf(u), { credentials: "same-origin", redirect: "manual", headers: { accept: "text/html" } })
     .then((r) => keep(u, r, g)).then(keepFiles).catch(() => {})
-    .then(() => { if (e.ports && e.ports[0]) e.ports[0].postMessage("done"); })); // the page saves the next one then
+    .then(() => { if (e.ports && e.ports[0]) e.ports[0].postMessage("done"); }).then(cleanUp).catch(() => {})); // the page saves the next one then
 });
 
 self.addEventListener("fetch", (e) => {
@@ -133,7 +164,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname.startsWith("/_next/static/") || /\.(?:png|svg|ico|woff2)$/.test(u.pathname)) {
     e.respondWith(caches.match(e.request, { cacheName: FILES }).then((hit) => hit || fetch(e.request).then((r) => {
-      if (r.ok) { const c = r.clone(); caches.open(FILES).then((x) => x.put(e.request, c)); }
+      if (r.ok) { const c = r.clone(); e.waitUntil(c.arrayBuffer().then(async (b) => (await caches.open(FILES)).put(e.request, stamped(b, c))).catch(() => {})); }
       return r;
     })));
     return;
@@ -147,7 +178,7 @@ self.addEventListener("fetch", (e) => {
     const g = gen;
     let copy;
     const stop = new AbortController(); // a slow page may still come and be kept; after 20 seconds let it go
-    const net = fetch(e.request, { signal: stop.signal }).then((r) => { if (isPage(r)) copy = r.clone(); return r; });
+    const net = fetch(e.request, { signal: stop.signal }).then((r) => { if (isPage(r) || r.status === 404) copy = r.clone(); return r; });
     after(20000).then(() => { if (!copy) stop.abort(); });
     e.waitUntil(net.then(() => copy && keep(u, copy, g)).catch(() => {}));
     e.respondWith(page(net, u, patience(e.request, u)));

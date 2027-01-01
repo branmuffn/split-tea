@@ -24,7 +24,7 @@ function phone() {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name)!;
     const find = (x: unknown, o?: { ignoreSearch?: boolean }) => [...m].filter(([k]) => (o?.ignoreSearch ? k.split("?")[0] === pathOf(x).split("?")[0] : k === pathOf(x))).map(([, r]) => r.clone());
-    return { put: async (x: unknown, r: Response) => { m.set(pathOf(x), r); }, match: async (x: unknown, o?: { ignoreSearch?: boolean }) => find(x, o)[0], matchAll: async (x: unknown, o?: { ignoreSearch?: boolean }) => find(x, o), delete: async (x: unknown) => m.delete(pathOf(x)) };
+    return { put: async (x: unknown, r: Response) => { m.set(pathOf(x), r); }, match: async (x: unknown, o?: { ignoreSearch?: boolean }) => find(x, o)[0], matchAll: async (x: unknown, o?: { ignoreSearch?: boolean }) => find(x, o), delete: async (x: unknown) => m.delete(pathOf(x)), keys: async () => [...m.keys()].map((k) => ({ url: SITE + k })) };
   };
   class FakeDate extends Date { static now() { return p.now; } }
   const self = {
@@ -101,10 +101,27 @@ test("H7: the app files of such a page are kept with it (the first visit loads t
   p.site = async (u) => (u.startsWith("/_next/") ? new Response("js", { headers: { "content-type": "text/javascript" } }) : page('<script src="/_next/static/chunks/a.js"></script><script>x("/_next/static/chunks/a.js")</script>'));
   await p.tell({ type: "keep", url: "/groups/7" });
   await p.settle();
-  assert.deepEqual([...p.stores.get("st-files-v1")!.keys()], ["/_next/static/chunks/a.js"]);
+  assert.deepEqual([...p.stores.get("st-files-v1")!.keys()].filter((k) => k !== "/st-cleaned"), ["/_next/static/chunks/a.js"]);
   await p.tell({ type: "keep", url: "/groups/7" });
   await p.settle();
   assert.equal(p.asked.filter((u) => u.startsWith("/_next/")).length, 1);
+});
+
+test("old versions of the app's files and pages of deleted groups leave the phone", async () => {
+  const p = phone();
+  const names = () => [...p.stores.get("st-files-v1")!.keys()].filter((k) => k !== "/st-cleaned").sort();
+  let version = "old", gone = false;
+  p.site = async (u) => (u.startsWith("/_next/") ? new Response("js") : gone && u === "/groups/8" ? new Response("no", { status: 404, headers: { "content-type": "text/html" } }) : page(`<script src="/_next/static/chunks/${version}.js"></script>`));
+  for (const u of ["/groups/7", "/groups/8"]) { await p.tell({ type: "keep", url: u }); await p.settle(); }
+  version = "new"; gone = true; p.now += 2 * 864e5;
+  for (const u of ["/groups/7", "/groups/8"]) { await p.tell({ type: "keep", url: u }); await p.settle(); }
+  assert.deepEqual([...p.stores.get("st-pages-v1")!.keys()], ["/groups/7"]);
+  assert.deepEqual(names(), ["/_next/static/chunks/new.js", "/_next/static/chunks/old.js"], "a week's grace");
+  p.now += 8 * 864e5;
+  await p.tell({ type: "keep", url: "/groups/7" }); await p.settle();
+  assert.deepEqual(names(), ["/_next/static/chunks/new.js"]);
+  p.site = down;
+  assert.match(await (await p.open("/groups/7"))!.text(), /new\.js/, "and it still opens offline");
 });
 
 test("H7: a notice in the address doesn't leave an older copy under the plain address", async () => {

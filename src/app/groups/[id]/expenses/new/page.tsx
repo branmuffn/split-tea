@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/page-shell";
 import { PageTop } from "@/components/ui";
-import { loadGroup } from "@/lib/group-data";
+import { loadGroupHead } from "@/lib/group-data";
 import { saveExpense } from "../../../expense-actions";
 import { ExpenseForm } from "../../../expense-form";
 
@@ -17,7 +17,7 @@ export default function NewExpensePage({ params }: PageProps<"/groups/[id]/expen
 
 async function NewExpense({ params }: Pick<PageProps<"/groups/[id]/expenses/new">, "params">) {
   const { id } = await params;
-  const { group, members, user } = await loadGroup(id);
+  const { group, members, user } = await loadGroupHead(id);
   return (
     <>
       <PageTop href={`/groups/${id}`} back={group.name} />

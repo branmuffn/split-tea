@@ -8,6 +8,23 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 export type PersonWhoLeft = { id: string; name: string; left_at: string | null; expenses: number; payments: number; settled: boolean };
 export type Member = { id: string; name: string; email: string; standin: boolean; addedBy: string | null };
 
+type Db = Awaited<ReturnType<typeof createClient>>;
+const readGroup = (supabase: Db, groupId: string) => supabase.from("groups").select("*").eq("id", groupId).maybeSingle();
+const readMembers = (supabase: Db, groupId: string) => supabase
+  .from("group_members")
+  .select("user_id, joined_at, profiles(display_name, email, standin_group, standin_added_by)")
+  .eq("group_id", groupId)
+  .order("joined_at")
+  .order("user_id");
+const toMembers = (rows: NonNullable<Awaited<ReturnType<typeof readMembers>>["data"]>): Member[] => rows.map((m) => ({
+  id: m.user_id,
+  name: m.profiles?.display_name ?? "Unknown",
+  email: m.profiles?.email ?? "",
+  standin: Boolean(m.profiles?.standin_group),
+  addedBy: m.profiles?.standin_added_by ?? null,
+}));
+const evenShares = (cents: number, memberIds: string[]) => allocate(cents, memberIds.map(() => 1)).map((share_cents, i) => ({ user_id: memberIds[i], share_cents }));
+
 // Everything a group page needs, loaded under the current user's RLS.
 // 404s if the group doesn't exist or the user isn't a member.
 export async function loadGroup(groupId: string) {
@@ -21,13 +38,8 @@ export async function tryLoadGroup(groupId: string) {
   if (!/^[0-9a-f-]{36}$/.test(groupId)) return null;
   const supabase = await createClient();
   const read = () => Promise.all([
-    supabase.from("groups").select("*").eq("id", groupId).maybeSingle(),
-    supabase
-      .from("group_members")
-      .select("user_id, joined_at, profiles(display_name, email, standin_group, standin_added_by)")
-      .eq("group_id", groupId)
-      .order("joined_at")
-      .order("user_id"),
+    readGroup(supabase, groupId),
+    readMembers(supabase, groupId),
     everyRow((from, to) => supabase
       .from("expenses")
       .select("*, expense_splits(user_id, share_cents), expense_comments(count)")
@@ -59,13 +71,7 @@ export async function tryLoadGroup(groupId: string) {
   if (groupError || membersError) throw new Error(`Could not load the group: ${(groupError ?? membersError)?.message}`);
   if (!group) return null;
 
-  const members: Member[] = (memberRows ?? []).map((m) => ({
-    id: m.user_id,
-    name: m.profiles?.display_name ?? "Unknown",
-    email: m.profiles?.email ?? "",
-    standin: Boolean(m.profiles?.standin_group),
-    addedBy: m.profiles?.standin_added_by ?? null,
-  }));
+  const members = toMembers(memberRows ?? []);
   const memberIds = members.map((m) => m.id);
 
   const expenses = expenseRows.map(({ expense_splits, expense_comments, ...e }) => ({
@@ -75,7 +81,7 @@ export async function tryLoadGroup(groupId: string) {
     splits:
       expense_splits.length > 0
         ? expense_splits
-        : allocate(e.amount_cents, memberIds.map(() => 1)).map((share_cents, i) => ({ user_id: memberIds[i], share_cents })),
+        : evenShares(e.amount_cents, memberIds),
   }));
 
   const inputs: ExpenseInput[] = expenses;
@@ -89,6 +95,30 @@ export async function tryLoadGroup(groupId: string) {
   const youMid = (id: string) => (id === user.id ? "you" : nameOf(id));
 
   return { user, group, members, expenses, payments, balances, transfers, left, nameOf, youOr, youMid };
+}
+
+// One expense with its shares; null when it isn't there.
+export async function loadExpense(groupId: string, expenseId: string, memberIds: string[]) {
+  if (!/^[0-9a-f-]{36}$/.test(expenseId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("expenses").select("*, expense_splits(user_id, share_cents)").eq("group_id", groupId).eq("id", expenseId).maybeSingle();
+  if (error) throw new Error(`Could not load the expense: ${error.message}`);
+  if (!data) return null;
+  const { expense_splits, ...e } = data;
+  return { ...e, splits: expense_splits.length > 0 ? expense_splits : evenShares(e.amount_cents, memberIds) };
+}
+
+// Only the group and its people, for pages that need no expenses (2026-12-31: Add and Edit read the whole history).
+export async function loadGroupHead(groupId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(groupId)) notFound();
+  const supabase = await createClient();
+  const [user, { data: group, error }, { data: rows, error: membersError }] = await Promise.all([
+    getCurrentUser(), readGroup(supabase, groupId), readMembers(supabase, groupId),
+  ]);
+  if (!user) notFound();
+  if (error || membersError) throw new Error(`Could not load the group: ${(error ?? membersError)?.message}`);
+  if (!group) notFound();
+  return { user, group, members: toMembers(rows ?? []) };
 }
 
 export type GroupData = NonNullable<Awaited<ReturnType<typeof tryLoadGroup>>>;

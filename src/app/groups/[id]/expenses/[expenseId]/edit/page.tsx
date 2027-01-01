@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/page-shell";
 import { PageTop } from "@/components/ui";
-import { loadGroup } from "@/lib/group-data";
+import { loadExpense, loadGroupHead } from "@/lib/group-data";
 import { editDefaults } from "@/lib/expense-input";
 import { joinAnd } from "@/lib/remind";
 import { formerPeople } from "@/lib/save-expense";
@@ -22,11 +22,10 @@ export default function EditExpensePage({ params }: PageProps<"/groups/[id]/expe
 
 async function EditExpense({ params }: Pick<PageProps<"/groups/[id]/expenses/[expenseId]/edit">, "params">) {
   const { id, expenseId } = await params;
-  const { members, user, expenses } = await loadGroup(id);
-  const e = expenses.find((x) => x.id === expenseId);
-  if (!e) notFound();
-
+  const { members, user } = await loadGroupHead(id);
   const memberIds = members.map((m) => m.id);
+  const e = await loadExpense(id, expenseId, memberIds);
+  if (!e) notFound();
   // H2 (2026-12-22): someone in it left the group. The form keeps showing the stored payer and shares, and only the parts
   // that aren't money can be saved (saveExpenseCore checks it).
   const gone = [...new Set([e.paid_by, ...e.splits.map((s) => s.user_id)])].filter((uid) => !memberIds.includes(uid));
