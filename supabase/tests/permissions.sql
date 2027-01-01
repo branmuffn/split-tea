@@ -3,7 +3,8 @@
 -- Proves that a group member can't take over a group (created_by), change its join code, or
 -- rewrite protected expense/profile columns, while everything the app does still works:
 -- group settings, save_expense create and edit, receipts, "stop repeating", recurring copies,
--- profile edits, regenerate_join_code, and the creator deleting the group.
+-- profile edits, regenerate_join_code, and the creator deleting the group. Also proves that someone
+-- who isn't in a group, or isn't signed in, can't read anything of it or add to it.
 --
 -- Run it on a THROWAWAY database after schema.sql and the migrations, e.g. a local Supabase
 -- (`supabase start`) via psql, or with `node supabase/tests/run-pglite.mjs` (no Supabase needed).
@@ -59,6 +60,39 @@ begin
 end;
 $$;
 
+-- Passes when the statement is refused, by a missing privilege or by a row level security rule.
+create function pg_temp.expect_refused(label text, stmt text)
+returns text language plpgsql as $$
+begin
+  begin
+    execute stmt;
+    raise exception 'permission test: statement succeeded';
+  exception
+    when insufficient_privilege then
+      return pg_temp.record(true, label);
+    when others then
+      return pg_temp.record(false, label, 'expected a refusal, got: ' || sqlerrm);
+  end;
+end;
+$$;
+
+-- Passes when a read gives nothing: no rows, or a refusal.
+create function pg_temp.expect_hidden(label text, stmt text)
+returns text language plpgsql as $$
+declare
+  n bigint;
+begin
+  execute stmt;
+  get diagnostics n = row_count;
+  return pg_temp.record(n = 0, label, format('expected nothing, got %s row(s)', n));
+exception
+  when insufficient_privilege then
+    return pg_temp.record(true, label);
+  when others then
+    return pg_temp.record(false, label, 'error: ' || sqlerrm);
+end;
+$$;
+
 create function pg_temp.expect_rows(label text, stmt text, expected bigint)
 returns text language plpgsql as $$
 declare
@@ -86,6 +120,8 @@ $$;
 
 grant execute on function pg_temp.record(boolean, text, text) to public;
 grant execute on function pg_temp.expect_denied(text, text) to public;
+grant execute on function pg_temp.expect_refused(text, text) to public;
+grant execute on function pg_temp.expect_hidden(text, text) to public;
 grant execute on function pg_temp.expect_rows(text, text, bigint) to public;
 grant execute on function pg_temp.expect_true(text, text) to public;
 
@@ -225,6 +261,34 @@ select pg_temp.expect_rows('profiles: user cannot edit someone else (RLS)',
   $$update public.profiles set display_name = 'Hacked' where id = '00000000-0000-4000-8000-0000000000a1'$$, 0);
 
 -- ------------------------------------------------------------
+-- What a stranger must not see: one row in every table first, which Bob, a member, can read.
+-- Without these a stranger's "0 rows" would prove nothing.
+-- ------------------------------------------------------------
+
+select pg_temp.expect_rows('comments: member can comment',
+  $$insert into public.expense_comments (expense_id, group_id, body)
+    values (current_setting('test.eid')::uuid, current_setting('test.gid')::uuid, 'Thanks for dinner')$$, 1);
+select pg_temp.expect_rows('payments: member can record a payment',
+  $$insert into public.payments (group_id, from_user, to_user, amount_cents, currency)
+    values (current_setting('test.gid')::uuid, auth.uid(), '00000000-0000-4000-8000-0000000000a1', 500, 'USD')$$, 1);
+select pg_temp.expect_true('member: can read groups',
+  $$exists (select 1 from public.groups where id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read group_members',
+  $$exists (select 1 from public.group_members where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read expenses',
+  $$exists (select 1 from public.expenses where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read expense_splits',
+  $$exists (select 1 from public.expense_splits where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read payments',
+  $$exists (select 1 from public.payments where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read activity',
+  $$exists (select 1 from public.activity where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read expense_comments',
+  $$exists (select 1 from public.expense_comments where group_id = current_setting('test.gid')::uuid)$$);
+select pg_temp.expect_true('member: can read the other member''s name',
+  $$exists (select 1 from public.profiles where id = '00000000-0000-4000-8000-0000000000a1')$$);
+
+-- ------------------------------------------------------------
 -- Carol, signed in but not a member
 -- ------------------------------------------------------------
 
@@ -233,6 +297,46 @@ select pg_temp.expect_rows('outsider: cannot rename the group (RLS)',
   $$update public.groups set name = 'Hijacked' where id = current_setting('test.gid')::uuid$$, 0);
 select pg_temp.expect_rows('outsider: cannot delete the group (RLS)',
   $$delete from public.groups where id = current_setting('test.gid')::uuid$$, 0);
+
+-- The app's public key is in every browser, so anyone with an account can ask the database directly.
+select pg_temp.expect_rows('outsider: cannot read groups',
+  $$select 1 from public.groups where id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read group_members',
+  $$select 1 from public.group_members where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read expenses',
+  $$select 1 from public.expenses where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read expense_splits',
+  $$select 1 from public.expense_splits where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read payments',
+  $$select 1 from public.payments where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read activity',
+  $$select 1 from public.activity where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read expense_comments',
+  $$select 1 from public.expense_comments where group_id = current_setting('test.gid')::uuid$$, 0);
+select pg_temp.expect_rows('outsider: cannot read a member''s profile',
+  $$select 1 from public.profiles where id = '00000000-0000-4000-8000-0000000000a1'$$, 0);
+
+select pg_temp.expect_refused('outsider: cannot add an expense',
+  $$insert into public.expenses (group_id, description, amount_cents, paid_by)
+    values (current_setting('test.gid')::uuid, 'Not mine', 100, auth.uid())$$);
+select pg_temp.expect_refused('outsider: cannot add an expense in a member''s name',
+  $$insert into public.expenses (group_id, description, amount_cents, paid_by)
+    values (current_setting('test.gid')::uuid, 'Not mine', 100, '00000000-0000-4000-8000-0000000000a1')$$);
+select pg_temp.expect_refused('outsider: cannot add a share',
+  $$insert into public.expense_splits (expense_id, group_id, user_id, share_cents)
+    values (current_setting('test.eid')::uuid, current_setting('test.gid')::uuid, auth.uid(), 100)$$);
+select pg_temp.expect_refused('outsider: cannot add a payment',
+  $$insert into public.payments (group_id, from_user, to_user, amount_cents, currency)
+    values (current_setting('test.gid')::uuid, auth.uid(), '00000000-0000-4000-8000-0000000000a1', 100, 'USD')$$);
+select pg_temp.expect_refused('outsider: cannot record a payment between two members',
+  $$insert into public.payments (group_id, from_user, to_user, amount_cents, currency)
+    values (current_setting('test.gid')::uuid, '00000000-0000-4000-8000-0000000000b2',
+            '00000000-0000-4000-8000-0000000000a1', 100, 'USD')$$);
+select pg_temp.expect_refused('outsider: cannot comment',
+  $$insert into public.expense_comments (expense_id, group_id, body)
+    values (current_setting('test.eid')::uuid, current_setting('test.gid')::uuid, 'Hello')$$);
+select pg_temp.expect_refused('outsider: cannot make herself a member',
+  $$insert into public.group_members (group_id, user_id) values (current_setting('test.gid')::uuid, auth.uid())$$);
 
 -- ------------------------------------------------------------
 -- anon (signed out): no UPDATE privilege at all
@@ -247,6 +351,15 @@ select pg_temp.expect_denied('anon: cannot update expenses',
   $$update public.expenses set description = 'x' where id = current_setting('test.eid')::uuid$$);
 select pg_temp.expect_denied('anon: cannot update profiles',
   $$update public.profiles set display_name = 'x'$$);
+
+select pg_temp.expect_hidden('anon: cannot read groups', $$select 1 from public.groups$$);
+select pg_temp.expect_hidden('anon: cannot read group_members', $$select 1 from public.group_members$$);
+select pg_temp.expect_hidden('anon: cannot read expenses', $$select 1 from public.expenses$$);
+select pg_temp.expect_hidden('anon: cannot read expense_splits', $$select 1 from public.expense_splits$$);
+select pg_temp.expect_hidden('anon: cannot read payments', $$select 1 from public.payments$$);
+select pg_temp.expect_hidden('anon: cannot read activity', $$select 1 from public.activity$$);
+select pg_temp.expect_hidden('anon: cannot read expense_comments', $$select 1 from public.expense_comments$$);
+select pg_temp.expect_hidden('anon: cannot read profiles', $$select 1 from public.profiles$$);
 
 -- ------------------------------------------------------------
 -- Alice, the creator, can still delete her group
