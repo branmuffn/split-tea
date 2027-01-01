@@ -42,6 +42,7 @@ npm test               # unit tests: money, splits, balances, conversion, CSV, f
 npm run lint
 npx next typegen       # regenerate route types (PageProps<"/groups/[id]">) after adding routes
 npm run test:e2e       # end-to-end against SITE (default http://localhost:3123), see below
+npm run test:phone     # taps, offline, looks, computer and wide screens in Firefox, against the production build on port 3123
 ```
 
 Deploy = `git push` (Vercel builds `main`). Manual fallback: `npx vercel --prod --yes`.
@@ -258,6 +259,8 @@ Deploy = `git push` (Vercel builds `main`). Manual fallback: `npx vercel --prod 
 - Server action uploads are capped at 5 MB (`next.config.ts`); the browser shrinks photos first.
 
 ## SQL tests (no Supabase needed, about 5 s)
+
+Run them before every database change. They need the extra tool below; without it they stop with an error and check nothing.
 
 `npm install --no-save @electric-sql/pglite` once, then `node supabase/tests/run-pglite.mjs` (who may do what) and
 `node supabase/tests/review-fixes.mjs` (the 2026-12-21 review bugs as stories). `supabase/past_data_check.sql` counts what the
