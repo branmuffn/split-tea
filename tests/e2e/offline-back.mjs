@@ -53,7 +53,7 @@ const run = {
       await online(ctx, p, 1300); await p.waitForTimeout(9000);
       ok(`slow line, ${name}: the page doesn't load anew`, await p.evaluate(() => window.__same === true));
       ok(`slow line, ${name}: what was typed is still there`, (await p.inputValue('#description')) === 'Taxi to the airport' && (await p.inputValue('input[name="amount"]')) === '30');
-      ok(`slow line, ${name}: the Offline strip is gone`, !(await p.locator('[data-offline-strip]').isVisible().catch(() => false)));
+      ok(`slow line, ${name}: the Offline strip is gone`, (await p.locator('main').count()) === 1 && !(await p.locator('[data-offline-strip]').isVisible()));
       await ctx.close();
     }
     const { ctx, p, group } = await phone(); // nothing typed: the saved copy is replaced by the current page, without a load

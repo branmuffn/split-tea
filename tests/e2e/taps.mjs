@@ -22,7 +22,8 @@ const open = async (path) => { for (let i = 0; ; i++) try { return await p.goto(
 const tap = async (name, path, find, { wait = 300, before } = {}) => {
   if (path) await open(path); await p.waitForTimeout(wait); if (before) await before();
   const el = find(p).first(); await el.scrollIntoViewIfNeeded(); await el.tap({ noWaitAfter: true }); await p.waitForTimeout(110);
-  const ms = await p.evaluate(() => window.__first).catch(() => 0); check(`${name} answers at once`, ms !== null && ms <= 100, ms === null ? 'nothing yet' : `${Math.round(ms)} ms`);
+  // a reading that breaks off means the next page is already loading (answered), but only if a living page follows; a crash is no answer
+  const ms = await p.evaluate(() => window.__first).catch(() => p.waitForSelector('main', { timeout: 10000 }).then(() => 0, () => null)); check(`${name} answers at once`, ms !== null && ms <= 100, ms === null ? 'nothing yet' : `${Math.round(ms)} ms`);
 };
 await tap('Settle up', g, (x) => x.locator(`a[href="${g}/settle"]`)); await p.waitForURL('**/settle');
 await tap('By currency', `${g}/settle`, (x) => x.locator('nav a:has-text("By currency")')); await p.waitForURL('**pay=currency');
