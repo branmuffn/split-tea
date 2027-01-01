@@ -310,7 +310,7 @@ segments), and every page contains Next's hidden "could not be found" template, 
   Google Sheets, and chart hover. If the user reports problems, start there.
 - Test accounts (`claude-e2e-*@example.com`) and demo accounts (`demo-*@example.com`) accumulate in
   Supabase; both cleanup statements are above.
-- `RESUME.md` is the user's plain-language guide to stopping and restarting; keep it current if
+- `docs/RESUME.md` is the user's plain-language guide to stopping and restarting; keep it current if
   URLs, services, or workflow change.
 
 ## What's next (user said "good enough for now"; pick from these when they return)

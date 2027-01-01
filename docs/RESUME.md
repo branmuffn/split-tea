@@ -57,7 +57,7 @@ select public.cleanup_old_demo_accounts();
    Starting in this folder is what makes Claude automatically read `CLAUDE.md`, the project's
    instructions and history.
 3. Type your request. A good first message:
-   > Read CLAUDE.md, README.md, and RESUME.md. Then [describe what you want to do next].
+   > Read CLAUDE.md, README.md, and docs/RESUME.md. Then [describe what you want to do next].
 
 **Other ways to restart:**
 - `claude --continue`: reopens your most recent conversation exactly where it left off.

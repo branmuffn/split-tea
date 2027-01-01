@@ -110,7 +110,7 @@ select public.cleanup_old_demo_accounts();
 
 Frontier Commons build bootcamp, Week 3.
 
-**Coming back to this project?** See [RESUME.md](RESUME.md) for how to restart, where everything lives, and what to say to Claude.
+**Coming back to this project?** See [docs/RESUME.md](docs/RESUME.md) for how to restart, where everything lives, and what to say to Claude.
 
 ## License
 

@@ -5,7 +5,7 @@
 // currency, a payment, a comment, and recurring bills. Nothing is shared between reviewers, so
 // anyone can edit or delete freely. It uses ordinary sign-ups (Supabase "Confirm email" must be
 // off) and needs no service key. Demo accounts are `demo-…@example.com`; clean them up with the
-// SQL in RESUME.md.
+// SQL in docs/RESUME.md.
 import { createClient as createPlainClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { computeItemized, computeSplit, type ItemizedInput, type SplitType } from "./splits.ts";
