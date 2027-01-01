@@ -11,7 +11,8 @@ import { deleteGroup, leaveGroup, regenerateCode, removeMember, updateGroupSetti
 import { CopyCode, InviteLink } from "../../copy-code";
 import { AddStandInForm, GroupSettingsForm } from "../../settings-form";
 import { HandOver } from "../../hand-over";
-import { addStandIn, claimStandIn, handOver } from "../../standin-actions";
+import { RenameStandIn } from "../../rename-standin";
+import { addStandIn, claimStandIn, handOver, renameStandIn } from "../../standin-actions";
 
 export const metadata: Metadata = { title: "Group settings" };
 
@@ -29,6 +30,7 @@ const savedMessages: Record<string, string> = {
   removed: "Member removed.",
   removedcode: "Member removed. The old invite link and code no longer work: the new ones are below.",
   standin: "Added. They can take over their spot from the invite link.",
+  renamed: "Name changed.",
   handed: "Handed over. Those expenses can be edited and deleted again.",
 };
 
@@ -111,6 +113,7 @@ async function Settings({ params, searchParams }: Pick<PageProps<"/groups/[id]/s
                     That&apos;s me
                   </ActionButton>
                 )}
+                {m.standin && <RenameStandIn action={renameStandIn.bind(null, id, m.id)} id={m.id} name={m.name} />}
                 {m.id !== user.id && (
                   <ActionButton
                     action={removeMember.bind(null, id, m.id)}

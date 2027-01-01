@@ -152,6 +152,7 @@ export type Database = {
       join_group: { Args: { code: string }; Returns: string };
       group_invite_preview: { Args: { code: string }; Returns: { name: string; members: number }[] };
       group_standins: { Args: { code: string }; Returns: { id: string; name: string }[] };
+      rename_standin: { Args: { gid: string; sid: string; new_name: string }; Returns: undefined };
       add_standin: { Args: { gid: string; sid: string }; Returns: undefined };
       claim_standin: { Args: { sid: string }; Returns: string };
       regenerate_join_code: { Args: { gid: string }; Returns: string };

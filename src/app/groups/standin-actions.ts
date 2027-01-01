@@ -37,6 +37,16 @@ export async function addStandIn(groupId: string, _prev: FormState, formData: Fo
   go(`/groups/${groupId}/settings?saved=standin#members`);
 }
 
+// Correct the name of someone who hasn't joined yet (Brian, 2026-12-31).
+export async function renameStandIn(groupId: string, standinId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const { name, error: nameError } = parseName(formData.get("name"));
+  if (!name) return { error: nameError ?? "Please enter a name." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rename_standin", { gid: groupId, sid: standinId, new_name: name });
+  if (error) return { error: error.code === "PGRST202" ? "Renaming isn't ready yet. Please try again later." : error.message };
+  go(`/groups/${groupId}/settings?saved=renamed#members`);
+}
+
 // "That's me" for someone already in the group: everything logged for the stand-in becomes yours.
 export async function claimStandIn(groupId: string, standinId: string): Promise<FormState> {
   const supabase = await createClient();
