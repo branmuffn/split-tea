@@ -15,6 +15,7 @@ import {
 } from "@/lib/expense-input";
 import { CURRENCIES, currencyLabel, formatMoney, parseAmount, shownCode, toDecimalString } from "@/lib/money";
 import { addToQueue, isOffline, readQueue, removeFromQueue, type QueuedExpense } from "@/lib/offline-queue";
+import { MAX_RECEIPT_BYTES, receiptError } from "@/lib/receipts";
 import { REPEAT_OPTIONS } from "@/lib/recurring";
 import type { ExpenseVersion } from "@/lib/save-expense";
 import { splitSummary } from "@/lib/split-summary";
@@ -26,7 +27,6 @@ type Member = { id: string; name: string };
 export type LeftInExpense = { payer: string | null; who?: string; people: Member[]; shares: Record<string, number> };
 
 const valueSuffix: Record<SplitType, string> = { equal: "", exact: "", percent: "%", shares: "share(s)", itemized: "" };
-const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
 
 // Shrink big photos in the browser so uploads stay small (phones produce 5–10 MB images).
 async function shrinkImage(file: File): Promise<File> {
@@ -89,6 +89,7 @@ function Form({
   const newId = useRef(queued && !expenseId ? queued.id : "");
   const [lastSent, setLastSent] = useState<{ formData: FormData; at: number } | null>(null); // for the two-version sheet
   const [kept, setKept] = useState(false);
+  const shrinking = useRef<File | null>(null); // the photo picked last, while it is made smaller
   const [putOff, setPutOff] = useState<ExpenseVersion | null>(null);
 
   // With no connection the expense is kept on this phone and sent later (src/components/offline-bar.tsx); the group page
@@ -158,6 +159,9 @@ function Form({
     ev.preventDefault();
     if (kept) return;
     const formData = new FormData(ev.currentTarget);
+    const receipt = formData.get("receipt");
+    const badFile = !isOffline() && receipt instanceof File && receipt.size > 0 ? receiptError(receipt) : null;
+    if (badFile) return setAnswer({ state: { error: shrinking.current ? "The receipt photo is still being made smaller. Try again in a moment." : badFile } });
     if (!expenseId) {
       if (newId.current) formData.set("again", "1"); // tried before: that one may have been stored after all (2026-12-23)
       newId.current ||= crypto.randomUUID();
@@ -541,8 +545,11 @@ function Form({
             onChange={async (e) => {
               const input = e.currentTarget;
               const file = input.files?.[0];
+              shrinking.current = file ?? null;
               if (!file) return setReceiptNote("");
               const small = await shrinkImage(file);
+              if (shrinking.current !== file) return; // another one was picked meanwhile: this one must not take its place
+              shrinking.current = null;
               if (small !== file) {
                 const dt = new DataTransfer();
                 dt.items.add(small);

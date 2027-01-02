@@ -51,7 +51,7 @@ export function HandOver({ action, person, members, me, children, className }: {
             {person.settled && (
               <div>
                 <label className={row}>
-                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-semibold text-white">+</span>
+                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 text-sm font-semibold text-white">+</span>
                   <span className="flex-1 font-medium">Someone new</span>
                   {radio("new")}
                 </label>

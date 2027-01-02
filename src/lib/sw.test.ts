@@ -18,6 +18,7 @@ function phone() {
     // What the site answers: text now, or a promise (slow), or an error (no connection).
     site: (async () => { throw new TypeError("Failed to fetch"); }) as (url: string) => Promise<Response>,
     asked: [] as string[],
+    stopped: () => false as boolean | undefined, // was the last request cut off?
   };
   const pathOf = (x: unknown) => { const u = new URL(typeof x === "string" ? x : (x as { url: string }).url, SITE); return u.pathname + u.search; };
   const cache = (name: string) => {
@@ -37,7 +38,7 @@ function phone() {
       open: async (n: string) => cache(n), keys: async () => [...stores.keys()], delete: async (n: string) => stores.delete(n),
       match: async (x: unknown, o?: { cacheName?: string; ignoreSearch?: boolean }) => (o?.cacheName ? cache(o.cacheName).match(x, o) : undefined),
     },
-    fetch: (x: unknown) => { p.asked.push(pathOf(x)); return p.site(pathOf(x)); },
+    fetch: (x: unknown, init?: RequestInit) => { p.asked.push(pathOf(x)); p.stopped = () => init?.signal?.aborted; return p.site(pathOf(x)); },
     setTimeout: (fn: () => void, ms: number) => { const t = { at: p.now + ms, fn }; timers.push(t); return t; },
     clearTimeout: (t: Timer) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
   });
@@ -304,4 +305,16 @@ test("every message a page shows after saving is known here, so its older copy n
   const used = files.flatMap((f) => [...readFileSync(`src/app/${f}`, "utf8").matchAll(/[?&]([a-z]+)=/g)].map((m) => m[1]));
   assert.ok(used.includes("handed"));
   assert.deepEqual([...new Set(used)].filter((n) => !known.includes(n) && !other.includes(n)), []);
+});
+
+test("a download that takes long goes on once it has begun; only a request without an answer is cut off", async () => {
+  const p = phone();
+  p.site = async () => new Response("Date,Type", { headers: { "content-type": "text/csv" } });
+  assert.match(await (await p.open("/groups/1/export"))!.text(), /^Date/);
+  await p.wait(21000);
+  assert.equal(p.stopped(), false);
+  p.site = () => new Promise(() => {});
+  void p.open("/groups/2/export");
+  await p.wait(21000);
+  assert.equal(p.stopped(), true);
 });

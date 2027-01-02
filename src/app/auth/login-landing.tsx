@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { signIn } from "./actions";
 import { DemoButton } from "./demo-button";
 import { Button, ButtonLink, Card, Chevron, FormMessage, Input, Label, Logo } from "@/components/ui";
 import { useSafeAction } from "@/components/use-safe-action";
 import { forgetPages } from "@/lib/kept-pages";
+import { linkNotice } from "@/lib/session";
+
+const never = () => () => {};
 
 // Sign-in page (Brian picked N1, 2026-11-15): lead with "Start now" (just a name, no sign-up), then the demo.
 // Email sign-in sits behind one tap, and opens by itself when a sign-in attempt fails.
@@ -14,12 +17,15 @@ export function LoginLanding() {
   const { state, formAction: action, pending, submit } = useSafeAction(signIn);
   // Signed out (also when a session ran out): the pages this phone kept belong to whoever was signed in (M5, 2026-12-22).
   useEffect(() => void forgetPages(), []);
+  // Read in the browser: the page itself is the same for everyone.
+  const notice = useSyncExternalStore(never, () => linkNotice(window.location.search), () => null);
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex justify-center">
           <Logo className="text-xl" />
         </div>
+        {notice && <div className="mb-4"><FormMessage state={{ error: notice }} /></div>}
         <Card className="space-y-3">
           <h1 className="text-xl font-semibold">Split costs with friends</h1>
           <p className="text-sm text-gray-600">No sign-up. Just your name, and your account lives on this device.</p>

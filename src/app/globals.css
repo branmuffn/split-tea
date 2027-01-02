@@ -127,6 +127,11 @@ body {
 :root[data-theme="dark"] .bg-owe { background-color: #c9461b }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bg-owe { background-color: #c9461b } }
 
+/* Dark mode has no amber of its own between 200 and 900: the words of an expense that waits on this phone stayed dark brown on
+   dark brown (3.2:1 and 2.3:1, 2027-01-02). The avatars' bg-amber-700 is not touched. */
+:root[data-theme="dark"] :is(.text-amber-700, .text-amber-800) { color: var(--color-amber-900) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.text-amber-700, .text-amber-800) { color: var(--color-amber-900) } }
+
 /* SP-03 (2026-11-27): small controls get a bigger invisible tap area on touch screens (tablets and sideways phones
    too, where the phone-only padding doesn't apply). Same look; neighbours are far enough apart not to overlap. */
 @media (pointer: coarse) {

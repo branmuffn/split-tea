@@ -2,3 +2,7 @@
 export const isJoinCode = (code: string) => /^(?:[A-Z0-9]{6}|[A-Z0-9]{10})$/.test(code);
 // What someone typed or pasted: small letters, spaces and dashes are fine, and so is the whole invite link.
 export const cleanJoinCode = (typed: string) => (/\/join\/([^/?#\s]+)/i.exec(typed)?.[1] ?? typed).replace(/[\s-]/g, "").toUpperCase();
+// The code in an invite link's address. One with a stray % sign in it can't be read: a wrong link, not a broken page.
+export function codeInAddress(part: string): string {
+  try { return decodeURIComponent(part).trim().toUpperCase(); } catch { return ""; }
+}

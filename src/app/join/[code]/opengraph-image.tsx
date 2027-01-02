@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { ImageResponse } from "next/og";
 import type { Database } from "@/lib/database.types";
-import { isJoinCode } from "@/lib/join-code";
+import { codeInAddress, isJoinCode } from "@/lib/join-code";
 import { Card, OG_SIZE, plain } from "@/lib/og";
 
 // The card people see when an invite link is shared in Messages, WhatsApp, etc.
@@ -10,7 +10,7 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
-  const code = decodeURIComponent((await params).code).trim().toUpperCase();
+  const code = codeInAddress((await params).code);
   let name = "", members = 0;
   if (isJoinCode(code)) {
     const supabase = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });

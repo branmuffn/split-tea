@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hasSession, notAnswered, TRY_AGAIN } from "./lib/session.ts";
 
 // /start and /join/<code> let people begin with just a name (anonymous sign-in, 2026-11-15).
 // /opengraph-image is the link-preview card that Messages, WhatsApp, LinkedIn... fetch without signing in.
@@ -29,12 +30,17 @@ export async function proxy(request: NextRequest) {
   );
 
   // Refreshes the session cookie if needed. Must run before any redirect logic.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
+  // The sign-in page would be wrong here: it deletes the pages kept for offline, and "Start now" on it replaces a name-only
+  // account, which nobody can sign back in to (2027-01-02).
+  if (!signedIn && !isPublic && notAnswered(error) && hasSession(request.cookies.getAll().map((c) => c.name))) {
+    return new NextResponse(TRY_AGAIN, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" } });
+  }
   if (!signedIn && !isPublic) {
     return redirectWithCookies(request, response, "/login");
   }

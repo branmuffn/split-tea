@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink, Card, Logo } from "@/components/ui";
 import { isDemoEmail } from "@/lib/demo";
-import { isJoinCode } from "@/lib/join-code";
+import { codeInAddress, isJoinCode } from "@/lib/join-code";
+import { initial } from "@/lib/names";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { joinByInvite } from "../actions";
 import { JoinForm } from "./join-form";
 
 // Link preview for a shared invite: "Join <group> on Split Tea" (the card itself is opengraph-image.tsx).
 export async function generateMetadata({ params }: PageProps<"/join/[code]">): Promise<Metadata> {
-  const code = decodeURIComponent((await params).code).trim().toUpperCase();
+  const code = codeInAddress((await params).code);
   const supabase = await createClient();
   const name = isJoinCode(code) ? (await supabase.rpc("group_invite_preview", { code })).data?.[0]?.name : undefined;
   const title = name ? `Join ${name} on Split Tea` : "Join a group on Split Tea";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/join/[code]">): P
 
 // Invite link: /join/<join code>. Friends open it, type a name, and land in the group (no sign-up).
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
-  const code = decodeURIComponent((await params).code).trim().toUpperCase();
+  const code = codeInAddress((await params).code);
   const valid = isJoinCode(code);
   const supabase = await createClient();
   const user = await getCurrentUser();
@@ -60,7 +61,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
               <span className="inline-block rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">Invite</span>
               <div className="mt-3 flex items-center gap-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-lg font-semibold text-brand-700">
-                  {(group?.name ?? "G").charAt(0).toUpperCase()}
+                  {initial(group?.name ?? "G")}
                 </span>
                 <div className="min-w-0">
                   <h1 className="break-words hyphens-auto text-xl font-semibold">{group?.name ?? "You're invited to a group"}</h1>

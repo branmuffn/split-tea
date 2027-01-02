@@ -78,3 +78,19 @@ test("the phone's status bar, the install colour, the offline note and the link 
   assert.ok(read("../../public/sw.js").includes(`background:${day};color:#fff`), "offline note");
   assert.ok(read("./og.tsx").includes(`background: "${day}"`), "link card");
 });
+
+test("what waits on this phone, and the + for someone new, read in dark mode too", () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  // Tailwind v4's own ambers, which dark mode had no value for.
+  const amber: Record<string, string> = { "amber-700": "#bb4d00", "amber-800": "#973c00" };
+  const wins = /:root\[data-theme="dark"\] :is\(([^)]*)\) \{ color: var\(--color-(amber-\d+)\) \}/.exec(css);
+  const mix = (a: string, b: string, part: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("");
+  const row = mix(v(dark, "amber-50"), "#111416", 0.6); // bg-amber-50/60 on the page
+  for (const c of new Set(read("../components/pending-expenses.tsx").match(/(?<=text-)amber-\d+/g))) {
+    const shown = wins?.[1].includes(`.text-${c}`) ? v(dark, wins[2]) : (amber[c] ?? v(dark, c));
+    assert.ok(ratio(shown, row) >= 4.5, `${c} on the row: ${ratio(shown, row).toFixed(2)}`);
+    assert.ok(ratio(shown, "#111416") >= 4.5, `${c} on the page: ${ratio(shown, "#111416").toFixed(2)}`);
+  }
+  const plus = /rounded-full bg-(brand-\d+) [^"]*text-white/.exec(read("../app/groups/hand-over.tsx"))![1];
+  for (const b of [light, dark]) assert.ok(ratio(v(b, plus), "#ffffff") >= 4.5, `+ on ${plus}: ${ratio(v(b, plus), "#ffffff").toFixed(2)}`);
+});

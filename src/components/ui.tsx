@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { initial } from "@/lib/names";
 import { Announce } from "./announce";
+
+export { formatDate } from "@/lib/dates";
 
 // The tea cup (Brian picked L2, 2026-12-17). Same drawing in the tab icon (app/icon.svg) and link previews (lib/og.tsx).
 export function TeaCup({ className = "" }: { className?: string }) {
@@ -118,7 +121,7 @@ export function Avatar({ name, id, size = "md" }: { name: string; id: string; si
   // ST-10: the initial repeats the name shown next to it, so screen readers skip it.
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-semibold text-white ${color} ${sizes[size]}`}>
-      {name.charAt(0).toUpperCase()}
+      {initial(name)}
     </span>
   );
 }
@@ -182,9 +185,4 @@ export function PageTop({ href, back, children }: { href: string; back: React.Re
       {children}
     </div>
   );
-}
-
-// "Oct 16, 2026" from a YYYY-MM-DD date column (no timezone shifting).
-export function formatDate(date: string, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" }) {
-  return new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 }

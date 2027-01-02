@@ -4,17 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/money";
 import { saveExpenseCore, whoLeft, type ExpenseVersion, type SaveResult } from "@/lib/save-expense";
 import { cantDeleteMessage } from "@/lib/expense-input";
+import { ownReceipt, RECEIPT_TYPES, receiptError } from "@/lib/receipts";
 import type { FormState } from "@/app/auth/actions";
 import { go } from "@/lib/go";
-
-const RECEIPT_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "application/pdf": "pdf",
-};
-const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
 
 // The answer to a save that clashed carries the other version, for the two-version sheet (src/components/two-versions.tsx).
 export type ExpenseFormState = (NonNullable<FormState> & { conflict?: ExpenseVersion }) | undefined;
@@ -66,8 +58,8 @@ async function saveCore(
 ): Promise<Exclude<SaveResult, { savedId: string }> | { savedId: string; receiptFailed: boolean }> {
   const receipt = formData.get("receipt");
   const file = receipt instanceof File && receipt.size > 0 ? receipt : null;
-  if (file && !RECEIPT_TYPES[file.type]) return { error: "Receipts must be a JPG, PNG, WebP, GIF, or PDF." };
-  if (file && file.size > MAX_RECEIPT_BYTES) return { error: "Receipt is too large (4 MB max)." };
+  const badFile = file && receiptError(file);
+  if (badFile) return { error: badFile };
 
   const supabase = await createClient();
   const fields = new Map([...formData].filter((e): e is [string, string] => typeof e[1] === "string"));
@@ -93,7 +85,7 @@ async function saveCore(
       // Not linked: the old photo is still the expense's, so it stays, and the new one goes.
       if (linkErr) receiptFailed = true;
       const unused = linkErr ? newPath : row?.receipt_path;
-      if (unused) await supabase.storage.from("receipts").remove([unused]);
+      if (ownReceipt(groupId, unused)) await supabase.storage.from("receipts").remove([unused]);
     }
   }
 
@@ -108,7 +100,7 @@ export async function deleteExpense(groupId: string, expenseId: string): Promise
   const { data, error } = await supabase.from("expenses").delete().eq("id", expenseId).eq("group_id", groupId).select("id");
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Expense not found." };
-  if (row?.receipt_path) await supabase.storage.from("receipts").remove([row.receipt_path]);
+  if (row && ownReceipt(groupId, row.receipt_path)) await supabase.storage.from("receipts").remove([row.receipt_path]);
   go(`/groups/${groupId}?deleted=expense`);
 }
 

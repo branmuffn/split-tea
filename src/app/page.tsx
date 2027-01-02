@@ -13,6 +13,7 @@ import { everyRow } from "@/lib/every-row";
 import { buildFriends, MEMBER_SELECT } from "@/lib/friend-data";
 import type { Friend } from "@/lib/friends";
 import { formatMoney, shownCode } from "@/lib/money";
+import { initial } from "@/lib/names";
 import { getRates } from "@/lib/rates";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { FirstGroup, NewGroupButton } from "./groups/group-forms";
@@ -156,7 +157,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
                     <Link key={g.id} href={`/groups/${g.id}`} prefetch={i < 6 || undefined} className="flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-gray-50 sm:px-5 sm:py-4">
                       <span className="flex min-w-0 items-center gap-3">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 font-semibold text-brand-700">
-                          {g.name.charAt(0).toUpperCase()}
+                          {initial(g.name)}
                         </span>
                         <span className="min-w-0">
                           <span className="block break-words hyphens-auto font-medium">{g.name}</span>
