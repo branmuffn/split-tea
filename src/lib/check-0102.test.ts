@@ -60,7 +60,7 @@ test("the sign-in service not answering isn't 'signed out': no sign-in page, whi
   t.mock.method(console, "error", () => {});
   // The library tries again for 25 seconds: the waits are skipped here.
   const wait = setTimeout;
-  t.mock.method(globalThis, "setTimeout", (fn: () => void) => wait(fn, 0));
+  t.mock.method(globalThis, "setTimeout", (fn: () => void, ms: number) => wait(fn, ms === 8000 ? 4000 : 0));   // 8000: the gate's own limit
   let now = Date.now();
   t.mock.method(Date, "now", () => (now += 3000));
   const { proxy } = await import("../proxy.ts");
@@ -68,6 +68,13 @@ test("the sign-in service not answering isn't 'signed out': no sign-in page, whi
   const old = Math.floor(now / 1000) - 100;
   const ask = (path: string, cookie = `sb-db-auth-token=${session(old)}`) => proxy(new NextRequest(`https://split-tea.test${path}`, { headers: { cookie } }));
 
+  for (const status of [429, 540]) { // too many requests, a paused project: the cookie stays, or a name-only account is gone
+    t.mock.method(globalThis, "fetch", async () => Response.json({ message: "no" }, { status }));
+    for (const r of [await ask("/groups/x"), await ask("/join/ABCDE12345")]) {
+      assert.equal(r.headers.get("location"), null, String(status));
+      assert.equal(r.headers.get("set-cookie"), null, String(status));
+    }
+  }
   t.mock.method(globalThis, "fetch", async () => new Response("busy", { status: 503 }));
   const busy = await ask("/groups/x");
   assert.equal(busy.status, 503);
@@ -98,6 +105,9 @@ test("a sign-in page left open can't replace a name-only account, which nobody c
   ];
   fake.supabase = auth(true);
   for (const p of [...all(), startDemo()]) assert.match((await went(p)).answer?.error ?? "", /name-only account/);
+  assert.deepEqual(made, []);
+  fake.supabase = { auth: { ...auth(null).auth, getClaims: async () => ({ data: null, error: { name: "AuthApiError", status: 429 } }) } };
+  for (const p of all()) assert.match((await went(p)).answer?.error ?? "", /can't be reached/); // not known is not "nobody"
   assert.deepEqual(made, []);
   for (const who of [null, false]) {
     fake.supabase = auth(who);
@@ -169,7 +179,7 @@ test("items that add up to more than the database can hold are refused in plain 
 
 test("the letter in a round picture is a whole character, also when a name starts with an emoji", async () => {
   const { initial } = await import("./names.ts");
-  assert.deepEqual([initial("beach"), initial(" éva"), initial("🎉 Party"), initial("")], ["B", "É", "🎉", ""]);
+  assert.deepEqual([initial("beach"), initial(" éva"), initial("🎉 Party"), initial("🇯🇵 Trip"), initial("")], ["B", "É", "🎉", "🇯🇵", ""]);
   for (const f of ["src/app/page.tsx", "src/app/join/[code]/page.tsx", "src/components/app-header.tsx", "src/components/ui.tsx"]) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /charAt\(0\)/, f);
   }

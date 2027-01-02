@@ -1,6 +1,18 @@
 // Who is signed in couldn't be checked just now: the sign-in service didn't answer. That is not "signed out" (2027-01-02).
-type AuthError = { name?: string } | null | undefined;
-export const notAnswered = (e: AuthError) => e?.name === "AuthRetryableFetchError";
+// "Too many requests" and a paused project are no answer either (2027-01-02): taken as one, they ended name-only accounts for good.
+type AuthError = { name?: string; status?: number } | null | undefined;
+export const notAnswered = (e: AuthError) => e?.name === "AuthRetryableFetchError" || e?.status === 429 || (e?.status ?? 0) >= 500;
+export const CANT_CHECK = "Split Tea can't be reached just now. Try again in a minute.";
+
+// Waits for the answer only so long: the phone gives up after 15 to 20 seconds, and the library alone goes on for 25.
+export async function within<T>(ms: number, answer: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([answer, new Promise<null>((done) => { timer = setTimeout(() => done(null), ms); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Supabase keeps the session in cookies named like this, in pieces when it is long.
 export const hasSession = (cookieNames: string[]) => cookieNames.some((n) => /^sb-.+-auth-token(\.\d+)?$/.test(n));

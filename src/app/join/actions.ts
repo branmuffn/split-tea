@@ -5,6 +5,7 @@ import { parseName } from "@/lib/names";
 import { demoJoinError } from "@/lib/demo";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { go } from "@/lib/go";
+import { CANT_CHECK, notAnswered } from "@/lib/session";
 
 // Invite link (/join/<code>). Signed-out visitors type a name and get a name-only account first; then everyone
 // joins with the same join_group RPC the join-code form uses.
@@ -17,7 +18,8 @@ export async function joinByInvite(code: string, _prev: FormState, formData: For
   const pickedId = String(formData.get("standin") ?? "");
   const picked = pickedId ? ((await supabase.rpc("group_standins", { code })).data ?? []).find((s) => s.id === pickedId) : undefined;
   if (pickedId && !picked) return { error: "That person has already joined. Pick another name, or join as someone new." };
-  const { data: claims } = await supabase.auth.getClaims();
+  const { data: claims, error: unknown } = await supabase.auth.getClaims();
+  if (notAnswered(unknown)) return { error: CANT_CHECK };   // a new account here would end the one that is there
   if (inDemo || !claims?.claims?.sub) {
     const email = inDemo ? "" : String(formData.get("email") ?? "").trim();
     if (email) {

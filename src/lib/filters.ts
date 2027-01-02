@@ -19,7 +19,7 @@ type FilterableExpense = {
 };
 type FilterablePayment = { from_user: string; to_user: string; currency: string; paid_on: string; note: string | null };
 
-const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 export function parseFilters(sp: Record<string, string | string[] | undefined>): LedgerFilters {
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");

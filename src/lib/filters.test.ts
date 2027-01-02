@@ -27,3 +27,12 @@ test("payments and parsing", () => {
   assert.equal(hasFilters({}), false);
   assert.equal(hasFilters(f), true);
 });
+
+test("a date that doesn't exist in the address is left out", () => {
+  assert.equal(parseFilters({ from: "2026-13-01" }).from, undefined);
+});
+test("an answer that takes too long isn't waited for", async () => {
+  const { within } = await import("./session.ts");
+  assert.equal(await within(5, new Promise(() => {})), null);
+  assert.equal(await within(500, Promise.resolve(3)), 3);
+});

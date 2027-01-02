@@ -9,4 +9,7 @@ export function parseName(raw: unknown): { name?: string; error?: string } {
 }
 
 // The letter in a name's round picture. A whole character: charAt(0) took half an emoji ("🏖️ Trip" showed a broken sign).
-export const initial = (name: string) => ([...name.trim()][0] ?? "").toUpperCase();
+// A flag is two signs that belong together, so the browser's own way of taking text apart comes first.
+const pieces = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
+export const initial = (name: string) =>
+  ((pieces ? pieces.segment(name.trim())[Symbol.iterator]().next().value?.segment : [...name.trim()][0]) ?? "").toUpperCase();
