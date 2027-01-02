@@ -22,7 +22,7 @@ export function isDemoEmail(email: string) {
 // to a throwaway account (review 2026-12-21, M10). The demo's own setup joins its sample friends directly.
 export function demoJoinError(email: string | undefined): string | null {
   return email && isDemoEmail(email)
-    ? "You're in the demo, which can't join real groups. Sign out of the demo, then open the invite link again to join with your own name."
+    ? "You're in the demo, which can't join real groups. Open the group's invite link, or sign out and use the code, to join with your own name."
     : null;
 }
 

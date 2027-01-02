@@ -24,7 +24,7 @@ export const KEEP_NAME_ONLY =
 // Why an emailed link led to the sign-in page (src/app/auth/callback/route.ts sends ?error=confirm).
 export function linkNotice(search: string): string | null {
   return new URLSearchParams(search).get("error") === "confirm"
-    ? "That link didn't work. It may be too old or used before, or it was opened in another browser than the one you asked for it in. You can ask for a new one under “Forgot password?”."
+    ? "That link didn't work. It may be too old or used before, or it was opened in another browser than the one you asked for it in. To get a new one, open “Sign in” below and tap “Forgot password?”."
     : null;
 }
 

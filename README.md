@@ -14,7 +14,7 @@ Pushing to `main` on GitHub deploys to production automatically.
 ## Features
 
 - **One-click demo** (for reviewers): "✨ Try the demo" on the sign-in and sign-up pages creates a
-  private sample account with two groups, two sample friends, and expenses showing every feature, then
+  private sample account with two groups, two sample friends, and expenses showing every way to split, then
   signs you in. Each click is a fresh sandbox, so reviewers can't affect each other.
 - **Start now (no sign-up)**: start with just a name. The account lives in that browser until you add an
   email and password on your profile (same account, nothing lost). A reminder suggests adding one, and signing
@@ -27,7 +27,7 @@ Pushing to `main` on GitHub deploys to production automatically.
 - **Accounts**: email + password sign up / sign in / sign out, forgot-password email, change password,
   editable display name and default currency.
 - **Groups**: create (auto 10-character join code; older 6-character codes still work) or join by code; rename, set a default currency,
-  regenerate the code, remove settled members (the invite code changes too), leave (must be settled), delete (creator only).
+  regenerate the code, remove settled members (the invite code changes too, if they had joined), leave (must be settled), delete (creator only).
 - **Currencies**: 26, including the Chinese yuan, shown as RMB everywhere (stored as its ISO code CNY). Amounts can be typed with
   a currency mark after the number, the way people write them: 88元, 88 RMB, 1500円, 100€.
 - **Expenses**: description, amount, currency, payer, category, date, notes. Split equally among any
@@ -37,9 +37,9 @@ Pushing to `main` on GitHub deploys to production automatically.
 - **Recurring expenses**: weekly, every 2 weeks, monthly, or yearly; due copies are added
   automatically when anyone in the group opens the app. They stop by themselves when someone in them leaves the group.
 - **Comments** on each expense.
-- **Balances**: per-member, per-currency net balances. Suggested payments either simplified (fewest
-  transfers) or pairwise ("who owes whom"), toggled per group.
-- **Settle up**: record payments (prefilled from suggestions), delete them to undo.
+- **Balances**: per-member, per-currency net balances. Suggested payments either simplified (fewer
+  payments) or pairwise ("who owes whom"), toggled per group.
+- **Settle up**: mark a suggested payment as paid in one tap, or record a different one; delete a payment to undo it.
 - **Activity feed** per group: expenses added/edited/deleted, payments, comments, joins/leaves/removals,
   renames, automatic recurring adds.
 - **Dashboard**: your total "you are owed" / "you owe" across groups, per currency, plus an approximate
@@ -54,12 +54,13 @@ Pushing to `main` on GitHub deploys to production automatically.
   or not joined yet), phones open the share sheet with the same message and computers copy it.
 - **Dark mode**: follows your phone or computer, or pick Light or Dark on your profile.
 - **Live updates**: group pages refresh automatically via Supabase Realtime.
-- **Works offline**: installable to the home screen. Pages opened before still show with no connection, under a small
-  "Offline" strip (tap to fold it). Expenses added or edited offline are kept on the phone and sent when it's back online.
+- **Works offline**: installable to the home screen. Installed, it keeps a copy of your groups and their newest expenses; a browser
+  tab keeps the pages you open and some of the pages they link to. With no connection they still show, under a small "Offline"
+  strip (tap to fold it). Expenses added or edited offline are kept on the phone and sent when it's back online with the app open.
   If someone else changed the same expense meanwhile, both versions are shown and you pick one; nothing is overwritten
   on its own (online too). Step-by-step setup is in the app under Profile › Use it offline.
 
-Not built: real payments, push notifications, and server-sent email (reminders use your own email app;
+Not built: real payments, push notifications, and reminders sent by the app itself (they use your own email app;
 sending from the server would need an email provider API key).
 
 ## Setup
@@ -67,7 +68,8 @@ sending from the server would need an email provider API key).
 1. Run `supabase/schema.sql` in the Supabase SQL Editor. It's re-runnable and upgrades older versions
    of this schema in place.
 2. In Supabase **Authentication → Sign In / Providers → Email**, enable the Email provider.
-   Turning off "Confirm email" makes testing easier.
+   Turning off "Confirm email" makes testing easier, and the demo needs it off. Also turn on **Allow anonymous
+   sign-ins**: Start now, invite links and adding people by name need it.
 3. For password-reset emails, set **Authentication → URL Configuration → Site URL** to your deployed
    URL and add `<your-url>/**` and `http://localhost:3000/**` to Redirect URLs.
 4. Create `.env.local`:
@@ -77,7 +79,7 @@ sending from the server would need an email provider API key).
    ```
 5. `npm install && npm run dev`
 
-`npm test` runs the money, split, and balance unit tests (Node's built-in test runner).
+`npm test` runs the unit tests (Node's built-in test runner).
 
 ### Demo accounts
 

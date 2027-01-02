@@ -1,6 +1,6 @@
 # How to pick this project back up
 
-A plain-language guide to stopping, restarting, and finding everything for the Splitwise clone.
+A plain-language guide to stopping, restarting, and finding everything for Split Tea.
 
 ---
 

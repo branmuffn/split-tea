@@ -62,7 +62,7 @@ export function TwoVersions({ mine, theirs, offline, onPick, onLater }: {
           <button type="button" className="flex-1 rounded-xl border-2 border-gray-300 py-3 font-semibold" onClick={() => onPick(false)}>Keep the saved one</button>
         </div>
         <p className="mt-2 text-center text-xs text-gray-500">
-          {offline ? "Not sure yet? Tap outside; you'll be asked again in 10 minutes." : "Not sure yet? Tap outside; nothing is saved until you pick."}
+          {offline ? "Not sure yet? Tap outside; you'll be asked again later." : "Not sure yet? Tap outside; nothing is saved until you pick."}
         </p>
       </div>
     </div>,

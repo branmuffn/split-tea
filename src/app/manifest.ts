@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Split Tea",
     short_name: "Split Tea",
-    description: "Split costs with friends. Works offline: changes are sent when you're back online.",
+    description: "Split costs with friends. Works offline: expenses you add or edit are sent when you're back online.",
     start_url: "/",
     scope: "/",
     display: "standalone",

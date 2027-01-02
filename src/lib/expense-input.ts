@@ -223,8 +223,8 @@ export function sameMoney(get: Get, d: ExpenseDefaults, memberIds: string[]): bo
 export const payerLeftMessage = (who?: string, handOver = false) =>
   `${who ? `${who} paid for this and` : "The person who paid for this"} left the group, so it can't be changed unless they join again${handOver ? " or their part is handed over in Group settings" : ""}.`;
 // The notice at the top of the form (T2 A): the first part is bold.
-export const leftNotice = (payer: boolean, who?: string): [string, string] => payer
-  ? [`${who || "The person who paid for this"} left the group.`, "They paid for this, so it can't be changed unless they join again."]
+export const leftNotice = (payer: boolean, who?: string, handOver = false): [string, string] => payer
+  ? [`${who || "The person who paid for this"} left the group.`, `They paid for this, so it can't be changed unless they join again${handOver ? " or their part is handed over in Group settings" : ""}.`]
   : [`${who || "Someone in this expense"} left the group.`, "The amount, payer and split stay as they are. You can still change the title, category, date and notes."];
 export const moneyLockedMessage = (who?: string) =>
   `${who || "Someone in this expense"} left this group, so the amount, payer and split can't be changed. You can still change the title, category, date and notes.`;

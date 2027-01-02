@@ -73,7 +73,7 @@ export function LiveRefresh({ groupId }: { groupId: string }) {
       {shown === "live" ? "Live" : shown === "offline" ? "Offline" : shown === "updating" ? "Updating…" : "Connecting…"}
       {/* ST-09: speak up only when live updates stop, not "Live" on every page. Absolutely positioned, so the inline-flex
           gap ignores it. */}
-      <Announce text={shown === "offline" ? "Live updates stopped. Reload the page to see new changes." : ""} />
+      <Announce text={shown === "offline" ? "Live updates stopped. They start again by themselves when there is a connection." : ""} />
     </span>
   );
 }
