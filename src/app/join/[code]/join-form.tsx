@@ -55,7 +55,7 @@ export function JoinForm({ action, signedInAs, demo = false, standins = [] }: { 
         <FormMessage state={state} />
         <Button type="submit" disabled={pending} className="w-full py-3 text-base">{cta}</Button>
         {demo && <input type="hidden" name="leave_demo" value="1" />}
-        <p className="text-xs leading-relaxed text-gray-500">{demo ? "You're in the demo now, which can't join real groups. Joining signs you out of the demo and ends it." : "No sign-up. Your account stays on this device; you can add an email later in your profile."}</p>
+        <p className="text-xs leading-relaxed text-gray-500">{demo ? "You're in the demo now, which can't join real groups. Joining signs you out of the demo and ends it." : "No sign-up. Your account lives in this browser; you can add an email later in your profile."}</p>
       </form>
       {!demo && <details className="group mt-4 border-t border-gray-100 pt-3" open={Boolean(emailState?.error)}>
         <summary className="cursor-pointer list-none text-center text-sm text-gray-600 [&::-webkit-details-marker]:hidden">

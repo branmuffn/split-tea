@@ -17,12 +17,12 @@ export function CopyCode({ code }: { code: string }) {
           setTimeout(() => setCopied(""), 1800);
         }}
         className="inline-flex items-center gap-2 rounded-lg border border-dashed border-brand-500 bg-brand-50 px-3 py-1.5 font-mono text-lg font-semibold tracking-[0.3em] text-brand-700 transition hover:bg-brand-100"
-        title="Copy join code"
+        title="Copy invite code"
       >
         {code}
         <span className="font-sans text-xs font-medium tracking-normal">{copied === "ok" ? "Copied!" : copied === "no" ? "Copy blocked: type the code" : "Copy"}</span>
       </button>
-      <span className="sr-only" role="status">{copied === "ok" ? "Join code copied" : copied === "no" ? "Copy blocked: type the code" : ""}</span>
+      <span className="sr-only" role="status">{copied === "ok" ? "Invite code copied" : copied === "no" ? "Copy blocked: type the code" : ""}</span>
     </>
   );
 }

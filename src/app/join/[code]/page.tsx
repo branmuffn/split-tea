@@ -45,7 +45,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
           {broken ? (
             <>
               <h1 className="text-xl font-semibold">This invite link doesn&apos;t work</h1>
-              <p className="mt-2 text-sm text-gray-600">The group may have made a new link. Ask your friend to send it again.</p>
+              <p className="mt-2 text-sm text-gray-600">The group may have made a new link. Ask your friend for the new one.</p>
               <ButtonLink href={user ? "/" : "/start"} className="mt-5 w-full py-3 text-base">{user ? "Go to your groups" : "Start your own group"}</ButtonLink>
             </>
           ) : mine ? (

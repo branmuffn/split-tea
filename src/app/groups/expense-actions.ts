@@ -115,7 +115,7 @@ export async function stopRepeating(groupId: string, expenseId: string): Promise
       .eq("id", expenseId)
       .eq("group_id", groupId)
       .select("id");
-    if (error?.code === "42501") return { error: "The person who paid for this left the group, so it can't be stopped here. Delete it to stop the copies." };
+    if (error?.code === "42501") return { error: "The person who paid for this left the group, so it can't be stopped here unless they join again." };
     if (error) return { error: error.message };
     if (!data?.length) return { error: "Expense not found." };
   } else if (rpc.error) {

@@ -28,7 +28,7 @@ export function LoginLanding() {
         {notice && <div className="mb-4"><FormMessage state={{ error: notice }} /></div>}
         <Card className="space-y-3">
           <h1 className="text-xl font-semibold">Split costs with friends</h1>
-          <p className="text-sm text-gray-600">No sign-up. Just your name, and your account lives on this device.</p>
+          <p className="text-sm text-gray-600">No sign-up. Just your name, and your account lives in this browser.</p>
           <ButtonLink href="/start" className="w-full py-3 text-base">Start now</ButtonLink>
           <DemoButton label="✨ Try the demo first" caption={false} />
         </Card>

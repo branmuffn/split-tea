@@ -24,7 +24,7 @@ export function RemindButton({ name, email, reminder, className = "" }: { name: 
         type="button"
         data-remind-share
         data-remind-text={reminder.body}
-        title={`Send ${name} a reminder by text or any app`}
+        title={`Share or copy a reminder for ${name}`}
         className={className}
         onClick={async () => {
           if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {

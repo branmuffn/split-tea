@@ -74,15 +74,19 @@ async function Profile({ searchParams }: Pick<PageProps<"/profile">, "searchPara
         <SectionTitle>📲 Use it offline</SectionTitle>
         <Card className="space-y-2 text-sm text-gray-600">
           <ol className="list-decimal space-y-1 pl-5">
-            <li>While connected, open each group you want (and an expense&apos;s Edit page), so this phone keeps a copy.</li>
             <li>
               Add it to your home screen: browser menu ⋮ › <b>Install</b> or <b>Add to Home screen</b> (iPhone: Share ›{" "}
               <b>Add to Home Screen</b>).
             </li>
             <li>
+              Open it from there once while connected, and leave it open for a minute or two. It keeps a copy of your
+              groups and their newest expenses on this phone. A browser tab keeps only the pages you open and some of
+              the pages they link to.
+            </li>
+            <li>
               With no signal, open the icon. A yellow <b>📴 Offline</b> strip shows when the copy was saved (tap it to
               fold it). New expenses and edits wait under <b>Saved on this phone</b> and are sent when you&apos;re back
-              online.
+              online with Split Tea open.
             </li>
           </ol>
           <p>

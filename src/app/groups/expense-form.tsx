@@ -24,7 +24,7 @@ import type { ExpenseFormState } from "./expense-actions";
 
 type Member = { id: string; name: string };
 // Someone in this expense left the group (H2, 2026-12-22): their stored payer and shares stay as they are.
-export type LeftInExpense = { payer: string | null; who?: string; people: Member[]; shares: Record<string, number> };
+export type LeftInExpense = { payer: string | null; who?: string; handOver?: boolean; people: Member[]; shares: Record<string, number> };
 
 const valueSuffix: Record<SplitType, string> = { equal: "", exact: "", percent: "%", shares: "share(s)", itemized: "" };
 
@@ -101,7 +101,7 @@ function Form({
     const get = (k: string) => fields.get(k) ?? "";
     let amount = get("amount");
     if (left) {
-      if (left.payer) return payerLeftMessage(left.who);
+      if (left.payer) return payerLeftMessage(left.who, left.handOver);
       if (!sameMoney(get, defaults, ids)) return moneyLockedMessage(left.who);
       const r = readDetails(get);
       if (!r.ok) return r.error;
@@ -286,7 +286,7 @@ function Form({
       {base && <input type="hidden" name="base" value={base} />}
       {left && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-left-notice>
-          <b>{leftNotice(Boolean(left.payer), left.who)[0]}</b> {leftNotice(Boolean(left.payer), left.who)[1]}
+          <b>{leftNotice(Boolean(left.payer), left.who)[0]}</b> {leftNotice(Boolean(left.payer), left.who, left.handOver)[1]}
         </p>
       )}
       {/* Computers (P9): the split stands beside the amount, the bar with the button under both. */}
